@@ -741,6 +741,7 @@ async def layout_matrix(app: App, directory: Path | None, surface: str = "author
     )
     for width, height in ((1280, 900), (390, 844)):
         for theme in ("light", "dark"):
+            retained = await app.at(focus_selector).evaluate("el => el === el.ownerDocument.activeElement")
             await app.page.set_viewport_size({"width": width, "height": height})
             await app.page.evaluate(
                 """theme => document.querySelector('iframe').contentWindow.postMessage({jsonrpc:'2.0',
@@ -748,6 +749,12 @@ async def layout_matrix(app: App, directory: Path | None, surface: str = "author
                 theme,
             )
             await expect(app.at("html")).to_have_attribute("data-theme", theme)
+            if retained and surface == "author":
+                await expect(app.at(focus_selector)).to_be_focused()
+                await expect(app.at(focus_selector)).to_be_in_viewport()
+            # Exercise fresh keyboard navigation in each layout, not just the retained DOM focus.
+            if await app.at(focus_selector).evaluate("el => el === el.ownerDocument.activeElement"):
+                await app.page.keyboard.press("Tab")
             await app.tab_to(focus_selector, budget=20 if surface == "landing" else 240)
             dimensions = await app.at("html").evaluate("""el => ({
               viewport:innerWidth, document:el.scrollWidth, body:el.ownerDocument.body.scrollWidth

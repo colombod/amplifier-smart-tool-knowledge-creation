@@ -106,6 +106,13 @@
         <div id="evidence-export" hidden><label for="evidence-json">Evidence export (JSON)</label><textarea id="evidence-json" readonly rows="6" spellcheck="false"></textarea></div>
       </section>`;
     container.replaceChildren(panel);
+    // Reflow after a host resize can move keyboard focus offscreen without firing a focus event.
+    window.addEventListener('resize',()=>requestAnimationFrame(()=>{
+      const active=document.activeElement;
+      if (!active || !panel.contains(active) || !active.matches(':focus-visible')) return;
+      const bounds=active.getBoundingClientRect();
+      if (bounds.height && (bounds.bottom<=0 || bounds.top>=innerHeight)) active.scrollIntoView({block:'nearest'});
+    }));
     const $=id=>get('evidence-'+id);
     $('to-write').onclick=()=>$('kind').focus();
     $('to-review').onclick=()=>$('review-title').focus();
