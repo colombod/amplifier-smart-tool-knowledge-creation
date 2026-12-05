@@ -35,7 +35,7 @@
   const formatValue = x => typeof x==='string'?x:JSON.stringify(x);
   const scalarFields = entry => {
     const r=entry?.record;
-    return record(r?.fields) ? r.fields : record(r?.values) ? r.values : r || {};
+    return entry?.layer==='sample' && record(r) ? r : record(r?.fields) ? r.fields : {};
   };
   function selectedTitle(e) {return `${e.kind}: ${e.label}`;}
   function originText(e) {
@@ -45,7 +45,9 @@
   function line(e) {
     if (e.endpoints) return `From ${e.endpoints.from.name} (${e.endpoints.from.type}) to ${e.endpoints.to.name} (${e.endpoints.to.type})`;
     const fields=Object.entries(scalarFields(e)).filter(([,v])=>scalar(v)).slice(0,4);
-    return fields.map(([k,v])=>`${k}: ${formatValue(v)}`).join(' / ');
+    const info=fields.map(([k,v])=>`${k}: ${formatValue(v)}`);
+    if (e.kind==='node') info.unshift(`Type: ${e.record.type || e.record.sst_type || e.record.kind || 'not supplied'}`);
+    return info.join(' / ');
   }
   function provenance(e,index) {
     const refs=e.witness_ids || [], parts=[h('p',originText(e),'helper')];
@@ -74,6 +76,7 @@
       <span class="eyebrow">Evidence / Review notebook</span>
       <h2 id="evidence-heading" tabindex="-1">Build an evidence note</h2>
       <p class="sub" id="evidence-basis"></p>
+      <div class="actions"><button type="button" id="evidence-to-write">Go to writing</button><button type="button" id="evidence-to-review">Go to saved notes</button></div>
       <section id="evidence-vocabulary"></section>
       <section aria-labelledby="evidence-records-title"><h3 id="evidence-records-title">1. Choose records, nodes and edges</h3>
         <p class="helper">Select up to 12 items together. Inspect a record to see its provenance. A relationship label alone does not establish what happened.</p>
@@ -104,6 +107,8 @@
       </section>`;
     container.replaceChildren(panel);
     const $=id=>get('evidence-'+id);
+    $('to-write').onclick=()=>$('kind').focus();
+    $('to-review').onclick=()=>$('review-title').focus();
     $('examples').append(fold('Examples: distinguish evidence from a claim',...examples.flatMap(([title,desc])=>[h('h4',title),h('p',desc,'helper')])));
     function mode() {
       const k=$('kind').value, isAnswer=k==='answer';
@@ -160,12 +165,14 @@
         'Use the saved evidence in this notebook to annotate a record, ask for clarification or write a supported answer.';
       if (!d) return;
       box.append(h('h3','Source vocabulary'),h('p','Declared types describe what can be represented. Individual records below show what was actually supplied. Neither is a conclusion about the target.','helper'));
-      const model=v.carried_model;
+      const model=d.vocabulary;
       if (model?.format==='source-dialect/v1') {
         box.append(h('p',`${model.name} / ${model.version}`),h('p',`Node types: ${model.node_types.join(', ') || 'none declared'}.`),h('p',`Relationship types: ${model.relationship_types.join(', ') || 'none declared'}.`));
-      } else if (model?.nodes && model?.edges) {
-        box.append(h('p','Pinned SST artifact. Types and relationships are reported by the artifact, not verified observations.'));
-      } else box.append(h('p','No source model was carried. Use the pinned notebook records that are available.','helper'));
+      } else if (model) {
+        box.append(h('p','SST types and relationships, as reported by the pinned artifact.'),
+          h('p',`Node types: ${(model.node_types || []).join(', ') || 'none listed'}.`),
+          h('p',`Relationships: ${(model.relationship_types || []).join(', ') || 'none listed'}.`));
+      } else box.append(h('p','No source vocabulary was included. Use the pinned notebook records that are available.','helper'));
       const counts=Object.keys(kinds).map(k=>`${[...index.values()].filter(e=>e.kind===k && e.origin.kind==='checkpoint').length} ${kinds[k].toLowerCase()}`);
       box.append(h('h4','Source instances'),h('p',counts.join(', ')),h('h4','Target requirements'),
         h('p','State the rule in your own words, cite the inputs it requires, and leave gaps visible. Adding a source does not meet a target requirement.','helper'));
@@ -210,7 +217,11 @@
         witnesses.append(label);if (Object.values(scalarFields(e)).some(scalar)) match.add(new Option(selectedTitle(e),id));
       }
       if (!chosen.size) witnesses.append(h('p','Choose evidence above to attribute it to this input.','helper'));
-      match.value=chosen.has(before)?before:'';
+      // Do not silently weaken a checked criterion to an untested curator attribution.
+      if (before && !chosen.has(before)) {
+        match.add(new Option('Previous record unavailable: choose a record or explicitly omit the check','!old'));
+        match.value='!old';
+      } else match.value=before;
       function syncFields() {
         const keys=Object.entries(scalarFields(index.get(match.value))).filter(([,v])=>scalar(v)).map(([k])=>k);
         fields.replaceChildren(new Option('Select field',''),...keys.map(k=>new Option(k,k)));
@@ -246,6 +257,7 @@
         if (status==='witnessed' && !evidence_ids.length) return invalid('Cite at least one selected witness for this input.',i.status);
         const r={name,status,evidence_ids,detail};
         if (i.match.value) {
+          if (!chosen.has(i.match.value)) return invalid('Select a current record or explicitly choose No field check.',i.match);
           if (!i.fields.value) return invalid('Select a field from the chosen record.',i.fields);
           let expected;try {expected=JSON.parse(i.equals.value);} catch {}
           if (!scalar(expected) || (typeof expected==='number' && !Number.isFinite(expected))) return invalid('Enter a JSON scalar: text in double quotes, a number, true, false or null.',i.equals);
