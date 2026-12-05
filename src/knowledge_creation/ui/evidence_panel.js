@@ -165,7 +165,7 @@
         'Use the saved evidence in this notebook to annotate a record, ask for clarification or write a supported answer.';
       if (!d) return;
       box.append(h('h3','Source vocabulary'),h('p','Declared types describe what can be represented. Individual records below show what was actually supplied. Neither is a conclusion about the target.','helper'));
-      const model=d.vocabulary;
+      const model=d.source.artifact;
       if (model?.format==='source-dialect/v1') {
         box.append(h('p',`${model.name} / ${model.version}`),h('p',`Node types: ${model.node_types.join(', ') || 'none declared'}.`),h('p',`Relationship types: ${model.relationship_types.join(', ') || 'none declared'}.`));
       } else if (model) {

@@ -355,7 +355,8 @@
     return changes;
   }
   function checkedModelComparison(m,model) {
-    for (const [key,edge] of [['nodes',false],['edges',true]]) {
+    for (const key of dialect(model) ? ['nodes','edges','witnesses'] : ['nodes','edges']) {
+      const edge=key==='edges';
       requireResult(allowed(m[key],groups) && groups.every(g => Array.isArray(m[key][g])));
       const left = new Map(model[key].map(i => [i.id,i])), seen = new Set();
       for (const group of groups) for (const row of m[key][group]) {
@@ -364,7 +365,8 @@
         seen.add(item.id);
         if (group === 'removed') requireResult(same(item,left.get(item.id)));
         else {
-          if (dialect(model)) requireResult(allowed(item,edge ? ['id','from','to','relation','fields','witness_ids'] : ['id','type','name','fields','witness_ids']) &&
+          if (key==='witnesses') requireResult(allowed(item,['id','fields','label']) && dialectName(item.id) && dialectName(item.label) && dialectFields(item.fields));
+          else if (dialect(model)) requireResult(allowed(item,edge ? ['id','from','to','relation','fields','witness_ids'] : ['id','type','name','fields','witness_ids']) &&
             dialectName(item.id) && dialectFields(item.fields) && dialectNames(item.witness_ids,32) &&
             (edge ? [item.from,item.to,item.relation].every(dialectName) : dialectName(item.type) && dialectName(item.name)));
           else requireResult(edge ? [item.from,item.to,item.semantic_label].every(string) && ['ST0','ST1','ST2','ST3'].includes(item.edge_type) :
@@ -387,7 +389,8 @@
       same(result.checkpoint,data.checkpoint) && same(result.target_checkpoint,target) && result.current_revision === view.revision && validDiff(d) &&
       strings(result.changed_fields) && new Set(result.changed_fields).size === result.changed_fields.length &&
       result.changed_fields.every(f => ['sample','mapping','proposals','gaps','derivation','evidence_notes',...Object.keys(fields).map(k => 'answers.'+k)].includes(f)) &&
-      allowed(m,['status','note','nodes','edges']) && ['compared','not_comparable'].includes(m.status) &&
+      allowed(m,dialect(data.model) && m?.status==='compared' ? ['status','note','nodes','edges','vocabulary_changed','witnesses'] : ['status','note','nodes','edges']) &&
+      (!dialect(data.model) || m.status!=='compared' || typeof m.vocabulary_changed==='boolean') && ['compared','not_comparable'].includes(m.status) &&
       (comparable || m.status === 'not_comparable') && string(m.note));
     const destination = target ? `${target.name} (${when(target)})` : `live revision ${view.revision}`;
     const changes = checkedWorkingComparison(result,data,view,target);
@@ -409,7 +412,8 @@
     output.push(h('p',`Changed notebook fields: ${result.changed_fields.join(', ') || 'none'}.`),
       h('h4',dialect(data.model) ? 'Source dialect changes' : 'SST model changes','data-section'),
       h('p',`Model comparison / ${m.status.replaceAll('_',' ')}: ${m.note}`,'helper'));
-    if (m.status === 'compared') for (const [key,title] of [['nodes','Nodes'],['edges','Relationships']]) {
+    if (dialect(data.model) && m.status==='compared') output.push(h('p',m.vocabulary_changed?'The declared vocabulary changed.':'The declared vocabulary is unchanged.'));
+    if (m.status === 'compared') for (const [key,title] of Object.entries({nodes:'Nodes',edges:'Relationships',...(dialect(data.model)?{witnesses:'Raw witnesses'}:{})})) {
       requireResult(object(m[key]) && groups.every(g => Array.isArray(m[key][g])));
       output.push(h('h4',title));
       for (const kind of groups) {
@@ -417,7 +421,7 @@
         const part = fold(`${heading}: ${rows.length}`,list(rows,row => {
           const changed = kind === 'changed', item = changed ? row.after : row;
           requireResult(item && string(item.id) && (!changed || (row.id === item.id && row.before?.id === item.id && strings(row.fields))));
-          const name = key === 'nodes' ? item.name : item.relation || item.semantic_label;
+          const name = key === 'nodes' ? item.name : key === 'witnesses' ? item.label : item.relation || item.semantic_label;
           const line = h('div'); line.append(h('strong',`${name} (${item.id})`));
           if (changed) line.append(h('span',` / ${row.fields.join(', ')}`),fold('Before and after',readValue(row.before),readValue(item)));
           else line.append(fold('Inspect record',readValue(item)));
