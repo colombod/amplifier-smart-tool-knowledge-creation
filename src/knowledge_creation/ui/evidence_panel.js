@@ -286,8 +286,17 @@
       void api.run(async()=>{
         const out=await api.call('save_evidence_note',{domain_id:before.domain_id,expected_revision:before.revision,...args});
         checkHead(before,out);const next=out.evidence_notes.at(-1);
+        const required=args.required_inputs || [];
         requireReceipt(out.evidence_notes.length===before.evidence_notes.length+1 && same(out.evidence_notes.slice(0,-1),before.evidence_notes) &&
-          next?.status==='pending' && next.kind===args.kind && next.text===args.text && same([...next.selection].sort(),[...args.selection].sort()));
+          next?.status==='pending' && next.kind===args.kind && next.text===args.text && same(next.selection,args.selection) &&
+          same(next.evidence,args.selection.map(id=>index.get(id))) && next.rule===(args.rule ?? null) &&
+          next.counterexample===(args.counterexample ?? null) && Array.isArray(next.required_inputs) &&
+          next.required_inputs.length===required.length && next.required_inputs.every(({match_result,...input},i)=>{
+            if (!same(input,required[i])) return false;
+            if (!input.match) return match_result===null;
+            const {evidence_id,field,equals}=input.match, values=scalarFields(index.get(evidence_id));
+            return match_result===(!Object.hasOwn(values,field)?'unavailable':same(values[field],equals)?'matched':'mismatched');
+          }) && next.coverage===(required.length ? required.every(i=>i.status==='witnessed')?'witnessed':'partial' : 'not_assessed'));
         // Validate and install first. If any boundary fails, the editor stays intact.
         api.apply(out);clearDraft();relist();basket();notice('');
         api.info('Note saved for review. Nothing was accepted.');focusNote(next.id);
@@ -301,7 +310,8 @@
       void api.run(async()=>{
         const out=await api.call('save_evidence_review',{domain_id:before.domain_id,expected_revision:before.revision,note_id:note.id,decision});
         checkHead(before,out);const next=out.evidence_notes.find(n=>n.id===note.id);
-        requireReceipt(next?.status===(decision==='accept'?'accepted':'rejected') && next.coverage===note.coverage && same(next.evidence,note.evidence) &&
+        requireReceipt(next?.status===(decision==='accept'?'accepted':'rejected') && next.reviewed_revision===out.revision &&
+          same(next,{...note,status:next.status,reviewed_revision:next.reviewed_revision,reviewed_in:next.reviewed_in}) &&
           out.evidence_notes.length===before.evidence_notes.length && same(out.evidence_notes.filter(n=>n.id!==note.id),before.evidence_notes.filter(n=>n.id!==note.id)));
         api.apply(out);api.info(`Note ${next.status}. Evidence coverage is unchanged.`);focusNote(note.id);
       },true);

@@ -1023,7 +1023,10 @@ $('derive-create').onclick=()=>run(async()=>{
     out=validated(await call('derive_interview',{domain_id:src.domain_id,expected_revision:src.revision,checkpoint_id:pin.id,target_domain:target}));
     const d=out.derivation;
     if (!/^[0-9a-f]{32}$/.test(out.domain_id) || out.domain_id===src.domain_id || d?.target_domain!==target ||
-      d.source?.id!==pin.id || d.source.name!==pin.name || d.source.revision!==pin.revision || out.revision!==0) throw new Error('Unexpected derived notebook.');
+      d.source?.id!==pin.id || d.source.name!==pin.name || d.source.revision!==pin.revision || out.revision!==0 ||
+      signature(out.answers)!==signature({domain:target}) || out.sample!==null || out.mapping!==null || out.carried_model!==null ||
+      !['proposals','gaps','evidence_notes','checkpoints'].every(k=>Array.isArray(out[k]) && !out[k].length) ||
+      !Array.isArray(out.evidence_catalog)) throw new Error('Unexpected derived notebook.');
   } catch(e) {
     if (!e.toolReported) {
       unsureTargets.add(ticket);
