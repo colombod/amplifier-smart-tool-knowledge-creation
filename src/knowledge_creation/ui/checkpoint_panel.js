@@ -16,8 +16,8 @@
     Object.keys(a).every(k => Object.hasOwn(b,k) && same(a[k],b[k])));
   const validName = name => string(name) && name.trim() === name && !!name && [...name].length <= 80 && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name);
   const summary = c => object(c) && positiveId(c.id) && validName(c.name) && revision(c.revision) &&
-    string(c.captured_at) && /(?:Z|\+00:00)$/.test(c.captured_at) && Number.isFinite(Date.parse(c.captured_at)) && typeof c.has_model === 'boolean';
-  const when = c => `revision ${c.revision} / ${c.captured_at.replace('T',' ').replace(/(?:Z|\+00:00)$/,' UTC')}`;
+    (c.captured_at === null || (string(c.captured_at) && /(?:Z|\+00:00)$/.test(c.captured_at) && Number.isFinite(Date.parse(c.captured_at)))) && typeof c.has_model === 'boolean';
+  const when = c => `revision ${c.revision} / ${c.captured_at ? c.captured_at.replace('T',' ').replace(/(?:Z|\+00:00)$/,' UTC') : 'capture time unavailable (older pin)'}`;
   const summaries = v => Array.isArray(v.checkpoints) && v.checkpoints.every(c => summary(c) && c.revision < v.revision) &&
     new Set(v.checkpoints.map(c => c.id)).size === v.checkpoints.length;
   const keysEqual = (a,b,keys) => keys.every(k => Object.hasOwn(a,k) && Object.hasOwn(b,k) && same(a[k],b[k]));
@@ -293,7 +293,7 @@
         out.checkpoints.length === v.checkpoints.length+1 && v.checkpoints.every((c,i) => same(c,out.checkpoints[i])) &&
         keysEqual(out,v,documentKeys) && same(out.carried_model,v.carried_model) && emptyDiff(out.diff));
       const pin = out.checkpoints.at(-1);
-      requireResult(pin.name === nameText.normalize('NFC') && pin.revision === v.revision && pin.has_model === include);
+      requireResult(pin.name === nameText.normalize('NFC') && pin.revision === v.revision && pin.has_model === include && pin.captured_at !== null);
       api.applySaved(out); name.value = ''; if (include || p !== 'none') select.value = ''; render();
       setStatus(`Pinned ${pin.name} at revision ${pin.revision}. ${include ? 'SST model included.' : 'No SST model included.'}`);
     }

@@ -76,6 +76,25 @@ def test_execution_record_is_evidence_only_after_supplied_and_mapped(home: Path)
     assert earlier["snapshot"]["graph"]["edges"] == []
 
 
+def test_undated_prerelease_pin_survives_read_and_later_pin(home: Path) -> None:
+    view = lib.interview("create_interview", {})
+    saved = guarded(view, "save_checkpoint", name="Undated pin")
+    dbfile = home / (view["domain_id"] + ".sqlite3")
+    with closing(sqlite3.connect(dbfile)) as db, db:
+        db.execute("ALTER TABLE checkpoint DROP COLUMN captured_at")
+    original = dbfile.read_bytes()
+    old = read(saved)["checkpoints"][0]
+    assert old["captured_at"] is None
+    at = pin_args(saved)
+    frozen = lib.interview("read_checkpoint", at)
+    assert frozen["checkpoint"] == old
+    assert dbfile.read_bytes() == original
+    dated = guarded(saved, "save_checkpoint", name="Dated pin")
+    assert dated["checkpoints"][0] == old
+    assert datetime.fromisoformat(dated["checkpoints"][1]["captured_at"]).utcoffset() == timedelta(0)
+    assert lib.interview("read_checkpoint", at) == frozen
+
+
 def test_checkpoint_freezes_original_data_provenance_graph_model_and_time(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

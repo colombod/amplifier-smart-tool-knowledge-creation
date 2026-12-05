@@ -94,7 +94,7 @@ Use `lib.interview(operation, arguments)` for the operations below. `lib.intervi
 
 ### Checkpoints
 
-All checkpoint operations require the private `domain_id`. `read_interview` lists only that notebook's checkpoint summaries; there is no global search.
+All checkpoint operations require the private `domain_id`. `read_interview` lists only that notebook's checkpoint summaries; there is no global search. Pins from a prerelease with no capture clock retain `captured_at: null`. Reading does not migrate them or invent a timestamp.
 
 - `save_checkpoint {domain_id,expected_revision,name,model?}` freezes the saved notebook, working graph and latest diff. Its summary's `revision` is the revision reviewed; `captured_at` is the server's UTC timestamp. Saving increments the live revision once. Model selection is `{text}`, `{example:true}` or `{carried:true}` for a model carried into a fork. Omission means **no model**, even on a fork. There is no replacement or deletion operation.
 - `read_checkpoint {domain_id,checkpoint_id}` returns the immutable summary, snapshot and optional model preview. `reflect_checkpoint {domain_id,checkpoint_id,item_id?}` reports then-available evidence, decisions, gaps and limits. Neither reads newer evidence into the reflection, calls a provider or advances the notebook.

@@ -31,16 +31,21 @@ def table_exists(db: sqlite3.Connection, name: str) -> bool:
     return db.execute("SELECT 1 FROM main.sqlite_schema WHERE type='table' AND name=?", (name,)).fetchone() is not None
 
 
-def _summary(ident: str, name: str, revision: int, has_model: int, captured_at: str) -> dict:
+def _summary(ident: str, name: str, revision: int, has_model: int, captured_at: str | None) -> dict:
     return {"id": ident, "name": name, "revision": revision, "has_model": bool(has_model), "captured_at": captured_at}
+
+
+def _has_capture_time(db: sqlite3.Connection) -> bool:
+    return any(column[1] == "captured_at" for column in db.execute("PRAGMA table_info(checkpoint)"))
 
 
 def summaries(db: sqlite3.Connection) -> list[dict]:
     if not table_exists(db, "checkpoint"):
         return []
+    clock = "captured_at" if _has_capture_time(db) else "NULL"
     return [
         _summary(*row)
-        for row in db.execute("SELECT id, name, revision, has_model, captured_at FROM checkpoint ORDER BY revision")
+        for row in db.execute(f"SELECT id, name, revision, has_model, {clock} FROM checkpoint ORDER BY revision")
     ]
 
 
@@ -70,6 +75,9 @@ def insert(db: sqlite3.Connection, name: str, state: dict, model: dict | None, p
         "CREATE TABLE IF NOT EXISTS checkpoint (id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER UNIQUE NOT NULL, "
         "has_model INTEGER NOT NULL, captured_at TEXT NOT NULL, payload TEXT NOT NULL)"
     )
+    if not _has_capture_time(db):
+        # The prerelease format had no server clock. Leave those immutable pins undated.
+        db.execute("ALTER TABLE checkpoint ADD COLUMN captured_at TEXT")
     payload = json.dumps({"snapshot": state, "model": model}, ensure_ascii=True, separators=(",", ":"))
     used = db.execute("SELECT COALESCE(SUM(length(payload)),0) FROM checkpoint").fetchone()[0]
     if used + len(payload) > MAX_PIN_BYTES:
@@ -88,8 +96,9 @@ def insert(db: sqlite3.Connection, name: str, state: dict, model: dict | None, p
 def load(db: sqlite3.Connection, ident: str) -> tuple[dict, dict, dict | None]:
     row = None
     if table_exists(db, "checkpoint"):
+        clock = "captured_at" if _has_capture_time(db) else "NULL"
         row = db.execute(
-            "SELECT id, name, revision, has_model, captured_at, payload FROM checkpoint WHERE id=?", (ident,)
+            f"SELECT id, name, revision, has_model, {clock}, payload FROM checkpoint WHERE id=?", (ident,)
         ).fetchone()
     if row is None:
         raise KnowledgeCreationError("Checkpoint not found in this notebook. Select one of its saved checkpoints.")
