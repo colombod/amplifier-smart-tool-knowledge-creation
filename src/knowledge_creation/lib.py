@@ -9,6 +9,10 @@ from knowledge_creation.schemas import Manifest
 
 def interview(operation: str, arguments: dict) -> dict:
     """Create, read, revise or export a private domain. The returned object is a new snapshot."""
+    if operation == "project_rule":
+        from knowledge_creation.capabilities.interview import playground
+
+        return playground.project(arguments)
     if operation == "preview_ontology":
         from knowledge_creation.capabilities.interview import ontology_preview
 
@@ -25,11 +29,12 @@ def interview(operation: str, arguments: dict) -> dict:
 
 def interview_schemas() -> dict[str, dict]:
     """Return the strict JSON input schemas for all interview operations, without opening storage."""
-    from knowledge_creation.capabilities.interview import inputs, ontology_preview
+    from knowledge_creation.capabilities.interview import inputs, ontology_preview, playground
 
     return {
         "open_interview": inputs.Launch.model_json_schema(),
         "preview_ontology": ontology_preview.schema(),
+        "project_rule": playground.schema(),
         **inputs.schemas(),
     }
 

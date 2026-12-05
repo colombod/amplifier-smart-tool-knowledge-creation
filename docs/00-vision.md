@@ -9,6 +9,7 @@ Conduct a domain interview in the Smart Tool itself. Watch your words and sample
 - Save answers privately by domain. Resume, review and revise them without losing a concurrent edit.
 - Paste a small table or JSON sample, choose how fields connect, and inspect each resulting node or edge back to its source. Show what changed after a save.
 - Put the graph first. Show how each answer changes the working graph. Distinguish interview context, sample observations, tentative SST hints, and classifications supplied in an artifact.
+- Let the expert test a relationship on saved evidence, add a scratch witness and remove it to see whether the link survives. These results do not become facts or checkpoint history.
 - Pin a named moment with its evidence and optional SST artifact. Inspect or compare that immutable point locally, and continue from it without rewinding the original notebook.
 - Export exactly the eight-field discovery handoff for Knowledge Designer. The user decides whether to run its agent-backed recipe in the starter.
 

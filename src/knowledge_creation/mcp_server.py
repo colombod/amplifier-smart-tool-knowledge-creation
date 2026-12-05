@@ -28,6 +28,7 @@ _DESCRIPTIONS = {
     "save_decision": "Explicitly reject a proposal, or accept its original or human-edited value at the current revision.",
     "reason_evidence": "With explicit consent, send excerpts from selected proposals and an optional focus to the operator-configured model for one paid analysis. Does not save its suggestions.",
     "preview_ontology": "Preview a supplied Knowledge Designer SST model or labeled synthetic example without creating a notebook, classifying, approving, or publishing.",
+    "project_rule": "Test one bounded rule on explicit flat evidence rows. Return hypothetical links, their witness IDs and row-level explanations. Never opens or writes a notebook.",
     "save_checkpoint": "Pin the named saved revision, its working graph and optionally an explicitly selected SST model.",
     "read_checkpoint": "Inspect one immutable checkpoint in this private notebook without altering the current revision.",
     "compare_checkpoint": "Compare a pin to another pin or the current guarded revision. Report changes to working evidence and, only with two explicit models, SST nodes, relationships and grounding.",
@@ -40,6 +41,7 @@ _READ_ONLY = {
     "export_handoff",
     "inspect_source",
     "preview_ontology",
+    "project_rule",
     "read_checkpoint",
     "compare_checkpoint",
     "reflect_checkpoint",
@@ -112,7 +114,7 @@ def _read_resource(params: Object) -> Object:
     ui = files("knowledge_creation").joinpath("ui")
     html = ui.joinpath("interview.html").read_text(encoding="utf-8")
     # Only executable assets inside the wheel are inlined, never interview data or imported model text.
-    for name in ("ontology", "working_graph", "checkpoint_panel"):
+    for name in ("ontology", "working_graph", "checkpoint_panel", "playground_engine", "playground_panel"):
         marker = f"<!-- {name.upper()}_SCRIPT -->"
         script = ui.joinpath(name + ".js").read_text(encoding="utf-8")
         if html.count(marker) != 1 or "</script" in script.lower():

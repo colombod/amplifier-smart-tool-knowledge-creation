@@ -107,6 +107,7 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
         "inspect_source",
         "reason_evidence",
         "preview_ontology",
+        "project_rule",
         "save_checkpoint",
         "read_checkpoint",
         "compare_checkpoint",
@@ -120,6 +121,7 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
             "export_handoff",
             "inspect_source",
             "preview_ontology",
+            "project_rule",
             "read_checkpoint",
             "compare_checkpoint",
             "reflect_checkpoint",
@@ -147,13 +149,32 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
     assert resource["mimeType"] == content["mimeType"] == _MIME
     ui = files("knowledge_creation").joinpath("ui")
     expected = ui.joinpath("interview.html").read_text(encoding="utf-8")
-    for name in ("ontology", "working_graph", "checkpoint_panel"):
+    for name in ("ontology", "working_graph", "checkpoint_panel", "playground_engine", "playground_panel"):
         expected = expected.replace(
             f"<!-- {name.upper()}_SCRIPT -->",
             "<script>" + ui.joinpath(name + ".js").read_text(encoding="utf-8") + "</script>",
         )
     assert content["text"] == expected
     assert templates["result"] == {"resourceTemplates": []}
+    assert not (tmp_path / "private").exists()
+
+
+def test_project_rule_over_stdio_is_stateless(tmp_path: Path) -> None:
+    args = {
+        "records": [
+            {
+                "id": "note-1",
+                "label": "Synthetic record",
+                "layer": "scratch",
+                "fields": {"event": "kind.declared", "kind": "tool.returned", "version": "v1", "native_event": False},
+            }
+        ],
+        "rule": {"kind": "origin"},
+    }
+    _, response = _exchange(tmp_path, _initialize(), _READY, _call("project_rule", 1, **args))
+    projected = response["result"]["structuredContent"]
+    assert projected == lib.interview("project_rule", args)
+    assert [edge["sources"] for edge in projected["edges"]] == [["note-1"]]
     assert not (tmp_path / "private").exists()
 
 
