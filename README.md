@@ -45,7 +45,15 @@ Configure a trusted local MCP Apps host with the installed `knowledge-creation-m
 {"command":"knowledge-creation-mcp","args":[]}
 ```
 
-Open `open_interview` with `{}`. **Start an interview** in the app, or resume with a private key. Save each answer and inspect the working graph alongside it. Review any saved answer to edit it. In the sample panel, paste records like the synthetic table below, save, then select `packet` as source, `shelf` as target and `stored on` as the label. Click a value or connection to see its source. Change the target to `tray` and inspect what changed.
+Open `open_interview` with `{}`. In the app, start a notebook, resume one with its private key, or start from a source:
+
+- **Public repository:** Enter `https://github.com/OWNER/REPO` and a focus. The assistant reads commit-pinned documents, ranks passages, and proposes answers with exact excerpts and a follow-up question. Change the focus to inspect again. It cannot read private repositories using your GitHub login.
+- **Selected document:** Choose a small UTF-8 text file, or paste its text. Only the displayed name and text are submitted. The server does not read your filesystem.
+- **Chat-first research:** In a trusted chat, ask the research tool to inspect primary sources. Have the host call `open_interview` with a cited `seed`, or paste the returned seed into the notebook's source assistant. A report summary is not source evidence. An unavailable source belongs in `gaps`. On a fresh seeded launch you can resume the original notebook before adding the proposals. Never send its private ID to chat.
+
+Inspect each draft, queue it for review, then edit, accept or reject individual proposals. **Queuing does not change answers.** You can add more sources to the same notebook. Source inspection is extractive, not a hidden model call. Optional model reasoning requires a dedicated server-side `KNOWLEDGE_CREATION_OPENAI_MODEL` and `KNOWLEDGE_CREATION_OPENAI_KEY`. Select one to three proposals and review the exact outgoing excerpts and focus before consenting to one potentially billable call. No ambient host credentials are used.
+
+The working graph shows saved answers and mapped samples. To try a mapping, paste these synthetic records, save, then select `packet` as source, `shelf` as target and `stored on` as label. Click a node or edge to see its source. Change the target to `tray` and inspect what changed.
 
 ```csv
 packet,shelf,tray
@@ -54,6 +62,8 @@ Bean,A,Green
 ```
 
 After review, explicitly export the eight-field note. In the Knowledge Designer starter ask to run `@knowledge-designer:recipes/domain-discovery.yaml` with the JSON object as `handoff_note` and `output_dir` set to `discovery`. This is the bundle's agent-backed step, not an action performed by the app. The app neither classifies nor publishes models.
+
+**Already have an SST model?** Open the ontology preview and supply the bundle's `sst-model.yaml` content, or try the separately labeled synthetic example without a notebook. Inspect node types, relationship direction and reported grounding. This is a read-only view of supplied classifications, not validation, approval or an import into your answers.
 
 **Storage:** The 32-character resume key grants access to that interview on the same server. Keep it private. On Unix the default store is `$XDG_DATA_HOME/knowledge-creation` or `~/.local/share/knowledge-creation`; on Windows it is under `%LOCALAPPDATA%`. One SQLite file per domain, no searchable domain list. Use a separate private directory per trusted user or workspace. Server data is local, not encrypted. **Use a trusted personal MCP host.** The host sees the resume key and submitted data; Unified can retain app-call arguments and results in shared Smart Tools operation history. App visibility is not an access-control boundary against another user of that host. Do not enter sensitive material on a shared installation. To retire an interview, its owner can remove its corresponding database while the server is stopped. Browser and MCP arguments never select a path.
 

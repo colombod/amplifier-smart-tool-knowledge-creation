@@ -102,20 +102,26 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
         "save_sample",
         "save_mapping",
         "export_handoff",
+        "save_decision",
+        "save_seed",
+        "inspect_source",
+        "reason_evidence",
+        "preview_ontology",
     }
     for name, tool in tools.items():
-        read_only = name in {"open_interview", "read_interview", "export_handoff"}
+        read_only = name in {"open_interview", "read_interview", "export_handoff", "inspect_source", "preview_ontology"}
         assert tool["annotations"] == {
             "readOnlyHint": read_only,
             "destructiveHint": name.startswith("save_"),
-            "idempotentHint": read_only,
-            "openWorldHint": False,
+            "idempotentHint": read_only and name != "inspect_source",
+            "openWorldHint": name in {"inspect_source", "reason_evidence"},
         }
         ui = tool["_meta"]["ui"]
         if name == "open_interview":
             assert set(ui["visibility"]) == {"model", "app"}
             assert ui["resourceUri"] == _URI
-            assert tool["inputSchema"]["properties"] == {}
+            assert set(tool["inputSchema"]["properties"]) == {"seed"}
+            assert tool["inputSchema"] == schemas[name]
             assert not tool["inputSchema"]["additionalProperties"]
         else:
             assert ui == {"visibility": ["app"]}
@@ -125,7 +131,16 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
     (content,) = read["result"]["contents"]
     assert resource["uri"] == content["uri"] == _URI
     assert resource["mimeType"] == content["mimeType"] == _MIME
-    assert content["text"].encode("utf-8") == files("knowledge_creation").joinpath("ui", "interview.html").read_bytes()
+    ui = files("knowledge_creation").joinpath("ui")
+    expected = (
+        ui.joinpath("interview.html")
+        .read_text(encoding="utf-8")
+        .replace(
+            "<!-- ONTOLOGY_SCRIPT -->",
+            "<script>" + ui.joinpath("ontology.js").read_text(encoding="utf-8") + "</script>",
+        )
+    )
+    assert content["text"] == expected
     assert templates["result"] == {"resourceTemplates": []}
     assert not (tmp_path / "private").exists()
 
@@ -162,6 +177,28 @@ def test_bad_frames_and_private_input_do_not_leak_or_desynchronize_stdio(tmp_pat
     assert responses[-2]["result"]["isError"]
     assert responses[-1] == {"jsonrpc": "2.0", "id": 6, "result": {}}
     assert marker not in json.dumps(responses)
+    assert not (tmp_path / "private").exists()
+
+
+def test_cited_and_gap_only_launches_are_ephemeral_and_do_not_echo_in_text(tmp_path: Path) -> None:
+    passage = "The library tracks seed packet returns."
+    seed = {
+        "proposals": [
+            {
+                "key": "scope_in",
+                "value": ["Seed packet returns"],
+                "citations": [{"kind": "research", "locator": "synthetic.pdf p. 2", "excerpt": passage}],
+            }
+        ]
+    }
+    gap = {"proposals": [], "gaps": ["The source could not be accessed."]}
+    for data in (seed, gap):
+        response = _exchange(tmp_path, _initialize(), _READY, _call("open_interview", 1, seed=data))[1]["result"]
+        assert response["structuredContent"] == {"resourceUri": _URI, "seed": data}
+        assert passage not in json.dumps(response["content"])
+    blocked = _exchange(tmp_path, _initialize(), _READY, _call("open_interview", 1, seed=seed, domain_id="b" * 32))
+    assert blocked[1]["result"]["isError"]
+    assert "b" * 32 not in json.dumps(blocked)
     assert not (tmp_path / "private").exists()
 
 

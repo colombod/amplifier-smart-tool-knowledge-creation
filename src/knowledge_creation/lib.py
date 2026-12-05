@@ -9,16 +9,29 @@ from knowledge_creation.schemas import Manifest
 
 def interview(operation: str, arguments: dict) -> dict:
     """Create, read, revise or export a private domain. The returned object is a new snapshot."""
+    if operation == "preview_ontology":
+        from knowledge_creation.capabilities.interview import ontology_preview
+
+        return ontology_preview.preview(arguments)
+    if operation == "open_interview":
+        from knowledge_creation.capabilities.interview import inputs
+
+        return {"resourceUri": "ui://knowledge-creation/interview.html", **inputs.validate_launch(arguments)}
+
     from knowledge_creation.capabilities.interview import store
 
     return store.interview(operation, arguments)
 
 
 def interview_schemas() -> dict[str, dict]:
-    """Return the strict JSON input schemas for deterministic interview operations, without opening storage."""
-    from knowledge_creation.capabilities.interview import inputs
+    """Return the strict JSON input schemas for all interview operations, without opening storage."""
+    from knowledge_creation.capabilities.interview import inputs, ontology_preview
 
-    return inputs.schemas()
+    return {
+        "open_interview": inputs.Launch.model_json_schema(),
+        "preview_ontology": ontology_preview.schema(),
+        **inputs.schemas(),
+    }
 
 
 def load_manifest() -> Manifest:

@@ -82,9 +82,13 @@ Build with `uv build --wheel` and install that wheel into an empty environment. 
 
 ```bash
 uv run --no-project scripts/browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
+uv run --no-project scripts/source_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
+uv run --no-project scripts/ontology_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
 ```
 
 The browser harness is development-only. It runs Chromium with an isolated MCP Apps host and real stdio calls. It does not register a server in Unified. To exercise the optional official SDK regression without changing the runtime dependencies, run `uv run --with mcp==2.3.0 pytest`.
+
+The source and ontology checks use synthetic fixtures. To exercise retrieval over live HTTPS, explicitly pass `--public-repo https://github.com/microsoft/amplifier-smart-tools` to the source check. No browser test contacts a model. Use `--screenshots DIR` for local visual evidence.
 
 #### References
 

@@ -8,7 +8,7 @@ import json
 import math
 from typing import Any
 
-from knowledge_creation.capabilities.interview import dialogue
+from knowledge_creation.capabilities.interview import dialogue, review
 from knowledge_creation.schemas import KnowledgeCreationError
 
 MAX_BYTES = 16 * 1024
@@ -226,7 +226,9 @@ def graph(state: dict) -> Graph:
             _sample_graph(
                 g, parsed, _mapping(parsed["columns"], supplied["source"], supplied["target"], supplied["label"])
             )
-    return {"nodes": list(g.nodes.values()), "edges": list(g.edges.values())}
+    result = {"nodes": list(g.nodes.values()), "edges": list(g.edges.values())}
+    review.attach_citations(result, state.get("proposals", []))
+    return result
 
 
 def _by_id(projection: Graph) -> dict[str, Record]:

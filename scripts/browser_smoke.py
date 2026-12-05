@@ -47,6 +47,7 @@ TOOLS = {
     "save_mapping",
     "export_handoff",
 }
+SOURCE_TOOLS = {"inspect_source", "save_seed", "save_decision", "reason_evidence"}
 HANDOFF: dict[str, Any] = {
     "domain": "Practice crate library",
     "intent": "Find a crate by its shelf mark",
@@ -72,8 +73,8 @@ class Stdio:
         self.stdin.write(json.dumps({"jsonrpc": "2.0", **message}).encode() + b"\n")
         await self.stdin.drain()
 
-    async def request(self, method: str, params: dict) -> dict:
-        async with self.lock, asyncio.timeout(10):
+    async def request(self, method: str, params: dict, timeout: int = 10) -> dict:
+        async with self.lock, asyncio.timeout(timeout):
             self.request_id += 1
             await self.send({"id": self.request_id, "method": method, "params": params})
             while line := await self.stdout.readline():
@@ -120,7 +121,7 @@ async def server(binary: Path, home: Path) -> AsyncGenerator[Stdio]:
 
 # The opaque iframe can only request operations by messaging its exact parent.
 # The Playwright binding also checks its caller frame before crossing into stdio.
-MOUNT = """({html, opening}) => {
+MOUNT = """({html, opening, launchArgs, hostMessage}) => {
   const app = document.createElement("iframe");
   app.setAttribute("sandbox", "allow-scripts");
   app.title = "Knowledge Creation";
@@ -129,6 +130,7 @@ MOUNT = """({html, opening}) => {
   const post = msg => app.contentWindow.postMessage({jsonrpc:"2.0", ...msg}, "*");
   let initialized = false;
   window.bridgeErrors = [];
+  window.hostMessages = [];
   addEventListener("message", async event => {
     if (event.source !== app.contentWindow || event.origin !== "null") return;
     const msg = event.data;
@@ -139,13 +141,17 @@ MOUNT = """({html, opening}) => {
         initialized = true;
         post({id: msg.id, result: {protocolVersion: "2026-01-26",
           hostInfo: {name:"knowledge-creation-smoke", version:"1"},
-          hostCapabilities: {serverTools:{}}, hostContext:{theme:"light", displayMode:"inline"}}});
+          hostCapabilities: {serverTools:{}, ...(hostMessage ? {message:{text:{}}} : {})},
+          hostContext:{theme:"light", displayMode:"inline"}}});
       } else if (msg.method === "ui/notifications/initialized" && initialized && !window.appReady) {
-        post({method:"ui/notifications/tool-input", params:{arguments:{}}});
+        post({method:"ui/notifications/tool-input", params:{arguments:launchArgs}});
         post({method:"ui/notifications/tool-result", params:opening});
         window.appReady = true;
       } else if (msg.method === "tools/call" && window.appReady && msg.id != null) {
         post({id: msg.id, result: await window.callStdio(msg.params)});
+      } else if (msg.method === "ui/message" && window.appReady && hostMessage && msg.id != null) {
+        window.hostMessages.push(msg.params);
+        post({id: msg.id, result:{}});
       } else if (msg.method !== "ui/notifications/size-changed") {
         throw new Error("Unexpected app method: " + msg.method);
       }
@@ -167,14 +173,19 @@ class App:
         self.resource_sha256 = resource_sha256
         self.calls: asyncio.Queue[tuple[str, dict, dict]] = asyncio.Queue()
         self.counts: Counter[str] = Counter()
+        self.last_args: dict = {}
 
     async def click(self, selector: str, tool: str) -> dict:
         """Wait for the call made by this action, not a similarly shaped old DOM."""
         await self.at(selector).click()
-        name, args, result = await asyncio.wait_for(self.calls.get(), 10)
+        return await self.receive(tool)
+
+    async def receive(self, tool: str, timeout: int = 10) -> dict:
+        name, args, result = await asyncio.wait_for(self.calls.get(), timeout)
         assert name == tool, (name, tool, args)
         assert not result.get("isError"), (name, result["content"])
         self.counts[name] += 1
+        self.last_args = args
         view = result["structuredContent"]
         if "revision" in view and tool != "export_handoff":
             await expect(self.at("#revision")).to_contain_text(re.compile(rf"\b{view['revision']}\b"))
@@ -187,7 +198,13 @@ class App:
 
 
 @asynccontextmanager
-async def mount(browser: pw.Browser, rpc: Stdio) -> AsyncGenerator[App]:
+async def mount(
+    browser: pw.Browser,
+    rpc: Stdio,
+    seed: dict | None = None,
+    host_message: bool = False,
+    public_repo: str | None = None,
+) -> AsyncGenerator[App]:
     await rpc.request(
         "initialize",
         {
@@ -198,10 +215,13 @@ async def mount(browser: pw.Browser, rpc: Stdio) -> AsyncGenerator[App]:
     )
     await rpc.send({"method": "notifications/initialized"})
     catalog = {t["name"]: t for t in (await rpc.request("tools/list", {}))["tools"]}
-    assert set(catalog) == TOOLS, list(catalog)
+    assert set(catalog) in (TOOLS, TOOLS | SOURCE_TOOLS, TOOLS | SOURCE_TOOLS | {"preview_ontology"}), list(catalog)
+    allowed = {name for name, tool in catalog.items() if tool["_meta"]["ui"]["visibility"] == ["app"]}
+    assert allowed == catalog.keys() - {"open_interview"}
     uri = catalog["open_interview"]["_meta"]["ui"]["resourceUri"]
     assert uri == URI
-    opening = await rpc.request("tools/call", {"name": "open_interview", "arguments": {}})
+    launch_args = {"seed": seed} if seed is not None else {}
+    opening = await rpc.request("tools/call", {"name": "open_interview", "arguments": launch_args})
     assert not opening.get("isError"), opening
     (resource,) = (await rpc.request("resources/read", {"uri": uri}))["contents"]
     assert (resource["uri"], resource["mimeType"]) == (uri, MIME)
@@ -222,14 +242,22 @@ async def mount(browser: pw.Browser, rpc: Stdio) -> AsyncGenerator[App]:
         app = App(page, sha256(html.encode()).hexdigest())
 
         async def call(source: dict, params: dict) -> dict:
-            if source["frame"] != page.main_frame or params.get("name") not in TOOLS - {"open_interview"}:
+            if source["frame"] != page.main_frame or params.get("name") not in allowed:
                 raise ValueError("Only the test host can call declared interview tools")
-            result = await rpc.request("tools/call", params)
-            app.calls.put_nowait((params["name"], params["arguments"], result))
+            if params["name"] == "reason_evidence":
+                raise ValueError("No provider calls permitted in this smoke")
+            args = params["arguments"]
+            is_repo = params["name"] == "inspect_source" and args.get("kind") == "repo"
+            if is_repo and (not public_repo or args.get("locator") != public_repo):
+                raise ValueError("Repository inspection requires the exact opt-in --public-repo URL")
+            result = await rpc.request("tools/call", params, timeout=90 if is_repo else 10)
+            app.calls.put_nowait((params["name"], args, result))
             return result
 
         await page.expose_binding("callStdio", call)
-        await page.evaluate(MOUNT, {"html": html, "opening": opening})
+        await page.evaluate(
+            MOUNT, {"html": html, "opening": opening, "launchArgs": launch_args, "hostMessage": host_message}
+        )
         await page.wait_for_function("window.appReady === true")
         yield app
         assert app.calls.empty(), "Unexpected tool call(s) without a user action"

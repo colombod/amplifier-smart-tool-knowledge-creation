@@ -16,15 +16,20 @@ MAX_RESPONSE_BYTES = 2_000_000
 
 _LAUNCH = "open_interview"
 _DESCRIPTIONS = {
-    _LAUNCH: "Open the interview app. Does not create or read an interview.",
+    _LAUNCH: "Open the interview app, optionally with compact proposals backed by verbatim source passages. For missing or inaccessible sources, supply gaps rather than invented evidence. This call does not open storage, fetch a URL, or accept any answer. Never include a private resume key.",
     "create_interview": "Start a new private interview and return its resume key.",
     "read_interview": "Read the current interview for a private resume key.",
     "save_answer": "Save or revise an interview answer at the specified revision.",
     "save_sample": "Replace the small sample and reset its mapping at the specified revision.",
     "save_mapping": "Set the mapping between two sample fields at the specified revision.",
     "export_handoff": "Return the discovery handoff without running a recipe or writing an export file.",
+    "inspect_source": "Inspect an explicitly selected public GitHub repo or supplied file text. Return cited suggestions and a follow-up without saving.",
+    "save_seed": "Queue cited proposals and gaps for review at the current revision, without accepting answers.",
+    "save_decision": "Explicitly reject a proposal, or accept its original or human-edited value at the current revision.",
+    "reason_evidence": "With explicit consent, send excerpts from selected proposals and an optional focus to the operator-configured model for one paid analysis. Does not save its suggestions.",
+    "preview_ontology": "Preview a supplied Knowledge Designer SST model or labeled synthetic example without creating a notebook, classifying, approving, or publishing.",
 }
-_READ_ONLY = {_LAUNCH, "read_interview", "export_handoff"}
+_READ_ONLY = {_LAUNCH, "read_interview", "export_handoff", "inspect_source", "preview_ontology"}
 _RESOURCE = {"uri": APP_URI, "name": "Knowledge Creation interview", "mimeType": APP_MIME}
 
 type Object = dict[str, Any]
@@ -42,7 +47,7 @@ def _error(ident: RequestId, code: int, message: str) -> Object:
 
 
 def _tools() -> list[Object]:
-    schemas = {_LAUNCH: {"type": "object", "properties": {}, "additionalProperties": False}, **lib.interview_schemas()}
+    schemas = lib.interview_schemas()
     # Only the launcher has an app resource. The host must not offer private calls to the model.
     return [
         {
@@ -52,8 +57,8 @@ def _tools() -> list[Object]:
             "annotations": {
                 "readOnlyHint": name in _READ_ONLY,
                 "destructiveHint": name.startswith("save_"),
-                "idempotentHint": name in _READ_ONLY,
-                "openWorldHint": False,
+                "idempotentHint": name in _READ_ONLY and name != "inspect_source",
+                "openWorldHint": name in {"inspect_source", "reason_evidence"},
             },
             "_meta": {
                 "ui": {"visibility": ["app", "model"], "resourceUri": APP_URI}
@@ -73,14 +78,12 @@ def _call(params: Object) -> Object:
     if not isinstance(args, dict):
         raise RpcError(-32602, "Tool arguments must be an object.")
     try:
-        if name == _LAUNCH:
-            if args:
-                raise KnowledgeCreationError("open_interview takes no arguments. Open the app to enter private data.")
-            result = {"resourceUri": APP_URI}
-            message = "Open the Knowledge Creation interview app."
-        else:
-            result = lib.interview(name, args)
-            message = "Interview result is available in the app."
+        result = lib.interview(name, args)
+        message = (
+            "Open the Knowledge Creation interview app."
+            if name == _LAUNCH
+            else "Interview result is available in the app."
+        )
     except KnowledgeCreationError as exc:
         return {"isError": True, "content": [{"type": "text", "text": str(exc)}]}
     return {"structuredContent": result, "content": [{"type": "text", "text": message}]}
@@ -92,11 +95,17 @@ def _read_resource(params: Object) -> Object:
     if params["uri"] != APP_URI:
         raise RpcError(-32002, "Resource not found. Only the packaged interview app is available.")
     # Never convert the request URI to a path, even for a ui:// resource.
-    with files("knowledge_creation").joinpath("ui", "interview.html").open("rb") as stream:
-        html = stream.read(MAX_RESPONSE_BYTES + 1)
-    if len(html) > MAX_RESPONSE_BYTES:
+    ui = files("knowledge_creation").joinpath("ui")
+    html = ui.joinpath("interview.html").read_text(encoding="utf-8")
+    script = ui.joinpath("ontology.js").read_text(encoding="utf-8")
+    marker = "<!-- ONTOLOGY_SCRIPT -->"
+    if html.count(marker) != 1 or "</script" in script.lower():
+        raise RpcError(-32603, "Incomplete or invalid packaged app assets. Reinstall the tool.")
+    # Only executable assets inside the wheel are inlined, never interview data or imported model text.
+    html = html.replace(marker, f"<script>{script}</script>")
+    if len(html.encode("utf-8")) > MAX_RESPONSE_BYTES:
         raise RpcError(-32603, "The packaged interview app is too large.")
-    return {"contents": [{"uri": APP_URI, "mimeType": APP_MIME, "text": html.decode("utf-8")}]}
+    return {"contents": [{"uri": APP_URI, "mimeType": APP_MIME, "text": html}]}
 
 
 class _Session:

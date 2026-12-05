@@ -59,7 +59,7 @@ h3 {font-size:1.08rem;line-height:1.35;letter-spacing:-.015em}
 .banner button {display:block;margin-top:.5rem} #status:not(:empty) {margin:.75rem 0;color:var(--accent);font-size:.9rem}
 .notebook-head {display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.5rem 0 1.2rem}
 .notebook-head h1 {font-size:clamp(1.85rem,4.2vw,2.85rem);margin-top:.3rem}
-.workspace-grid,.extras {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1rem;align-items:start}
+.workspace-grid,.extras {display:grid;grid-template-columns:minmax(0,2.3fr) minmax(265px,1fr);gap:1rem;align-items:start}
 .extras {margin-top:1rem;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 .section-head {justify-content:space-between;gap:.4rem;align-items:baseline;margin-bottom:.65rem}
 .question {border-top:3px solid var(--accent)} .progress {display:flex;gap:4px;margin:1.1rem 0}
@@ -95,7 +95,31 @@ table {font-size:.85rem;border-collapse:collapse;width:100%;text-align:left}
 caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--paper)}th,td {padding:.38rem .6rem;border-bottom:1px solid var(--line);max-width:20rem;vertical-align:top}th {color:var(--muted);background:var(--paper)}
 #handoff-panel {border-top:3px solid var(--signal)} #handoff-panel .eyebrow {color:var(--signal)}
 #handoff-json,#sample-text {font: .85rem/1.48 var(--mono)} #handoff-json {min-height:13rem}
-@media(max-width:760px){.workspace-grid,.extras {grid-template-columns:1fr}.plot {max-height:340px}}
+.source-assistant {margin:1rem 0;border-top:3px solid var(--accent)}
+.source-assistant h2 {margin:.22rem 0}.source-assistant details {margin:.8rem 0}
+.source-columns,.proposal-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}
+.source-columns {margin-top:1rem}.source-columns>div,.proposal-card {min-width:0}
+.source-secondary {border-left:1px solid var(--line);padding-left:1rem}
+.source-list {padding-left:1.4rem}.source-list li+li {margin-top:.55rem}
+.source-list blockquote {margin:.15rem 0 0;padding-left:.65rem;border-left:2px solid var(--line);color:var(--muted);white-space:pre-wrap}
+.proposal-card {border:1px solid var(--line);border-radius:6px;padding:.85rem}
+.proposal-card .compare {display:block;margin-top:.65rem;font-weight:600;font-size:.86rem}
+.source-assistant .readable {margin:.25rem 0 .5rem}
+#research-request,#seed-json {font: .84rem/1.5 var(--mono)}
+.workspace-grid {grid-template-areas:"map prompt"}
+.workspace-grid .question {grid-area:prompt}.map-card {grid-area:map;overflow:hidden;border-top:3px solid var(--accent)}
+.question {border-top:1px solid var(--line)}.question .card-body {padding:1.05rem}.question .progress {margin:.7rem 0}
+#question-prompt {font-size:clamp(1.16rem,2vw,1.55rem)}
+.view-switch {display:flex;gap:.3rem;flex-wrap:wrap;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+.view-switch button {font-size:.85rem;border-color:transparent;background:transparent}
+.view-switch button[aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:var(--line)}
+.map-card .plot {min-height:230px;max-height:clamp(300px,56vh,620px)}
+.map-card .plot svg {max-width:700px;margin:auto}.plot-empty {max-width:36ch;margin:auto;padding-top:4rem}
+.map-card summary {font-size:.88rem}.inspect {padding:.6rem 1rem}.inspect select {margin-top:.3rem}
+#ontology-panel {min-width:0;padding:1rem}#ontology-output {margin:.65rem 0;min-width:0}
+.landing-actions {display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+@media(max-width:760px){.source-columns,.proposal-grid {grid-template-columns:minmax(0,1fr)}.source-secondary {border:0;border-top:1px solid var(--line);padding:1rem 0 0}}
+@media(max-width:760px){.workspace-grid,.extras {grid-template-columns:minmax(0,1fr)}.workspace-grid {grid-template-areas:"map" "prompt";gap:.65rem}.map-card .plot {min-height:100px;max-height:clamp(115px,21vh,195px)}.plot-empty {padding:1.5rem 0;min-height:0}.graph-head {padding:.55rem .85rem}.graph-head h2 {font-size:1.4rem}.graph-head .section-head {margin:0}.view-switch {padding:.3rem .6rem}.notebook-head {padding:.65rem 0}.notebook-head h1{font-size:1.45rem}.question textarea {min-height:3.5rem;height:4.5rem}}
 @media(max-width:510px){.entry-grid,.cols {grid-template-columns:1fr}.entry-grid {gap:.7rem}.notebook-head {gap:.55rem}.topbar {padding:.7rem 0}.intro {margin:1.65rem 0 1rem}}
 </style>
 </head>
@@ -108,17 +132,68 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
   <div class="banner" id="error" role="alert" tabindex="-1" hidden><span id="error-message"></span><button type="button" id="refresh-state" hidden>Read latest and keep drafts</button></div>
   <p role="status" id="status"></p>
   <section id="landing" aria-labelledby="landing-title">
-    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">Describe the work in your own words. See how each answer and sample record contributes to a working sketch.</p></div>
+    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">See your domain take shape as a graph. Start with a source or describe the work one question at a time.</p><div class="landing-actions"><button type="button" id="landing-source">Start from a source</button><button type="button" id="landing-ontology" disabled>Explore a synthetic SST ontology</button></div></div>
     <p class="note helper" style="max-width:60rem;margin:0 0 1rem"><strong>Use a trusted personal host.</strong> Your MCP host may retain answers, samples and resume keys in its tool history.</p>
+    <div id="incoming-summary" class="note" role="status" hidden></div>
+    <div id="ontology-home"></div>
     <div class="entry-grid">
       <section class="entry"><span class="folio">01 / Begin</span><h2>New interview</h2><p class="helper">Start with one question. You'll receive a private ID so you can return and revise your answers.</p><button type="button" class="primary" id="create-interview" disabled>Create interview</button></section>
       <section class="entry"><span class="folio">02 / Return</span><h2>Resume a notebook</h2><label for="resume-id">Private interview ID</label><input id="resume-id" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"><button type="button" id="resume-interview" disabled>Resume interview</button></section>
     </div>
+    <div id="source-home">
+      <section id="source-assistant" class="card card-body source-assistant" aria-labelledby="source-heading">
+        <span class="eyebrow">Source assistant / Evidence before answers</span><h2 id="source-heading" tabindex="-1">Start from a source</h2>
+        <p class="sub">Inspect a public GitHub repository or a document you choose. The tool suggests interview answers with excerpts. You decide what becomes part of the notebook.</p>
+        <div class="source-columns">
+          <div><h3>Inspect source material</h3>
+            <p id="current-source-question" class="helper"></p><p id="source-question" class="note" aria-live="polite" hidden></p>
+            <label for="source-kind">Source type</label><select id="source-kind"><option value="repo">Public GitHub repository</option><option value="file">Local file or pasted text</option></select>
+            <div id="source-repo-panel"><label for="source-repo">Public repository URL</label><input id="source-repo" type="url" autocomplete="off" spellcheck="false" aria-describedby="source-repo-help"><p id="source-repo-help" class="helper">Use a public https://github.com/owner/repository URL, without credentials. The server reads selected repository documentation.</p></div>
+            <div id="source-file-panel" hidden><label for="source-file">Choose a UTF-8 text or Markdown file (16 KiB max)</label><input id="source-file" type="file" accept=".md,.markdown,.txt,text/plain,text/markdown">
+              <label for="source-name">Document name (no path)</label><input id="source-name" autocomplete="off" value="pasted-notes.txt">
+              <label for="source-text">Review or paste document text</label><textarea id="source-text" rows="5" spellcheck="false"></textarea><p class="helper">Only this name and text are submitted, and only when you inspect. Remove anything private you don't want the host to retain.</p></div>
+            <label for="source-focus">Focus or follow-up question (optional)</label><input id="source-focus" type="text" autocomplete="off" maxlength="480">
+            <div class="actions"><button class="primary" type="button" id="inspect-source" disabled>Create notebook and inspect source</button></div>
+          </div>
+          <div class="source-secondary"><h3>Unverified draft</h3><div id="seed-preview" aria-live="polite"><p class="helper">No proposed answers yet. Inspect a source, import a research return, or open the app with a seed.</p></div>
+            <div class="actions" id="seed-actions" hidden><button type="button" id="save-seed">Queue suggestions for review</button><button type="button" class="quiet" id="discard-seed">Discard draft</button></div>
+            <details id="import-panel"><summary>Import a returned seed</summary><p class="helper">Paste the exact JSON object with <code>proposals</code> and <code>gaps</code>. Preview it first; pasting never saves or accepts an answer.</p><label for="seed-json">Returned seed JSON</label><textarea id="seed-json" rows="4" spellcheck="false"></textarea><div class="actions"><button type="button" id="preview-seed">Preview returned seed</button></div></details>
+            <details id="research-panel"><summary>Ask for deeper research</summary><p class="helper">The built-in inspection reads selected text; it is not a deep research agent. Prepare a request for your starter using only the scope and question you type below.</p>
+              <label for="research-scope">Public research scope</label><input id="research-scope" autocomplete="off" maxlength="1024"><label for="research-question">Question to investigate</label><textarea id="research-question" rows="2" maxlength="1024"></textarea>
+              <div class="actions"><button type="button" id="prepare-request">Preview research request</button></div>
+              <div id="request-preview" hidden><label for="research-request">Exact outgoing text</label><textarea id="research-request" readonly rows="6"></textarea><div class="actions"><button type="button" id="select-request">Select request to copy</button><button type="button" id="send-request" hidden>Send this request to host chat</button></div><p id="research-route" class="helper"></p></div>
+              <p class="helper note">After research, paste the returned seed above. If it opens a new app view, resume the original notebook with your private ID before queuing its suggestions. Never include that ID in the research request.</p>
+            </details>
+          </div>
+        </div>
+        <div id="proposal-section" class="data-section" hidden><div class="section-head"><h3>Proposal review</h3><span class="folio" id="proposal-count"></span></div><p class="helper">Compare each suggestion with the current saved answer. An accepted answer is saved; rejected suggestions stay out of the graph and handoff.</p><div id="proposals" class="proposal-grid"></div><div id="source-gaps"></div>
+          <details id="reason-panel"><summary>Reason over selected excerpts</summary><p class="helper" id="reason-status"></p><div id="reason-choices"></div><label for="reason-focus">Optional model focus (up to 240 characters)</label><input id="reason-focus" maxlength="240" autocomplete="off">
+            <h4 class="data-section">Provider preview</h4><p class="helper">Review every selected excerpt. The provider receives only these excerpts and your focus as notebook content, not separate locators, saved answers, or the private ID. Excerpts themselves may contain sensitive material.</p><div id="reason-preview"></div>
+            <label><input type="checkbox" id="reason-consent" style="width:auto"> I authorize this single provider call with the text shown. There may be a cost.</label><button type="button" id="reason-evidence" disabled>Send selected excerpts for reasoning</button>
+          </details>
+        </div>
+      </section>
+    </div>
   </section>
   <div id="notebook" hidden>
-    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><span class="count" id="revision"></span></header>
+    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><div class="row"><button type="button" id="open-source">Source assistant</button><span class="count" id="revision"></span></div></header>
     <details id="private-panel"><summary>Private interview ID and notebook controls</summary><div><label for="domain-id">Private interview ID</label><div class="row"><input id="domain-id" type="password" readonly autocomplete="off" spellcheck="false"><button type="button" id="reveal-id" aria-pressed="false">Show ID</button></div><p class="helper">Keep this ID somewhere private. Anyone with it and access to this tool's storage can open the notebook.</p><button type="button" id="leave">Return to start</button><div id="leave-warning" class="note" hidden><p>You have unsaved drafts. Leave without saving them?</p><div class="actions"><button id="stay" type="button">Keep editing</button><button type="button" id="discard-leave">Discard drafts and leave</button></div></div></div></details>
     <div class="workspace-grid">
+      <section class="card map-card" aria-label="Graph workspace">
+        <div class="view-switch" role="group" aria-label="Graph view"><button type="button" id="view-sketch" aria-pressed="true">Interview graph</button><button type="button" id="view-ontology" aria-pressed="false">SST ontology</button></div>
+        <div id="sketch-view"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title">Working sketch</h2><p class="helper" id="graph-help"></p></div>
+          <div id="graph" class="plot"></div><details id="evidence-drawer" class="inspect"><summary>Inspect evidence</summary><div id="picker-wrap" hidden><label for="graph-picker">Inspect a node or link</label><select id="graph-picker"></select></div><div id="provenance" aria-live="polite"></div></details>
+          <div id="diff"></div>
+        </div>
+        <div id="ontology-work"><section id="ontology-panel" aria-labelledby="ontology-title" hidden>
+          <span class="eyebrow">SST / Read-only reference</span><h2 id="ontology-title" tabindex="-1">Ontology explorer</h2><p class="helper">A separate view of an authored Semantic Spacetime ontology. Nothing here assigns types to interview answers or changes your notebook.</p>
+          <div class="actions"><button type="button" id="ontology-example">Show synthetic example</button></div>
+          <div id="ontology-output" aria-live="polite"></div>
+          <details id="ontology-import"><summary>Preview your bundle YAML or JSON</summary><label for="ontology-file">Choose a UTF-8 ontology file (64 KiB max)</label><input type="file" id="ontology-file" accept=".yaml,.yml,.json,text/yaml,application/json">
+            <label for="ontology-text">Review or paste the ontology text</label><textarea id="ontology-text" rows="4" spellcheck="false"></textarea><p class="helper">Preview submits this text to your tool host, which may retain the call. It does not save an interview or run the bundle.</p><div class="actions"><button type="button" id="preview-ontology">Preview ontology</button></div>
+          </details>
+        </section></div>
+      </section>
       <section class="card question" aria-labelledby="question-prompt">
         <div class="card-body"><div class="section-head"><span class="eyebrow" id="stage"></span><span class="folio" id="progress-text"></span></div><div id="progress" class="progress" aria-hidden="true"></div>
           <h2 id="question-prompt" tabindex="-1"></h2><p class="helper" id="question-help"></p><div id="editor"></div>
@@ -126,11 +201,8 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
         </div>
         <details class="review" id="review-panel"><summary>Review saved answers <small id="review-count"></small></summary><div id="review"></div></details>
       </section>
-      <section class="card" aria-labelledby="graph-title"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title">Working sketch</h2><p class="helper" id="graph-help"></p></div>
-        <div id="graph" class="plot"></div><div class="inspect"><div id="picker-wrap" hidden><label for="graph-picker">Inspect a node or link</label><select id="graph-picker"></select></div><div id="provenance" aria-live="polite"></div></div>
-        <div id="diff"></div>
-      </section>
     </div>
+    <div id="source-work"></div>
     <div class="extras">
       <section class="card card-body" id="sample-panel" aria-labelledby="sample-heading"><span class="eyebrow">Source material / Optional</span><h2 id="sample-heading">Sample records</h2><p class="sub">Paste a small table with column headers, or a JSON array of records. Use only data you intend to save in this notebook.</p>
         <div class="cols"><div><label for="sample-format">Format</label><select id="sample-format"><option value="csv">CSV (comma-separated)</option><option value="tsv">TSV (tab-separated)</option><option value="json">JSON records</option></select></div></div>
@@ -145,6 +217,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
     </div>
   </div>
 </main>
+<!-- ONTOLOGY_SCRIPT -->
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -198,10 +271,7 @@ window.addEventListener('message', event => {
     if (!connected) return;
     if (!('id' in m)) {
       if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
-      // Launch results cannot open or replace a notebook; only an explicit create/resume can.
-      if (m.method === 'ui/notifications/tool-result' && !state && m.params?.isError) {
-        try { unwrap(m.params); } catch (e) { error(e.message); }
-      }
+      if (m.method === 'ui/notifications/tool-input' || m.method === 'ui/notifications/tool-result') receiveLaunch(m);
     } else if (m.method === 'ping' || m.method === 'ui/resource-teardown') post({id:m.id, result:{}});
     else post({id:m.id,error:{code:-32601,message:'Method not supported.'}});
     return;
@@ -222,9 +292,12 @@ let state = null, editing = null, activeKey = null, selected = null, serialField
 const drafts = new Map();
 let sampleDraft = null, mapDraft = null;
 function lockControls() {
-  $('create-interview').disabled = $('resume-interview').disabled = !connected || busy;
+  $('create-interview').disabled = $('resume-interview').disabled = $('inspect-source').disabled = $('landing-ontology').disabled = !connected || busy;
   $('landing').inert = busy; $('notebook').inert = busy; $('refresh-state').disabled = busy;
   for (const id of ['save-answer','save-sample','save-mapping']) $(id).disabled = busy || blocked;
+  $('save-seed').disabled = !state || !seedDraft || busy || blocked;
+  for (const control of $('proposals').querySelectorAll('button')) control.disabled = busy || blocked;
+  reasonControls();
 }
 async function run(fn, isSave = false) {
   if (!connected || busy || (blocked && isSave)) return;
@@ -244,7 +317,9 @@ function validated(s, expectedId) {
 }
 function clearDrafts() { drafts.clear(); sampleDraft = null; mapDraft = null; editing = null; selected = null; blocked = false; }
 function newView(s, created) {
-  state = s; clearDrafts(); $('resume-id').value = ''; $('private-panel').open = created; $('review-panel').open = false;
+  launchClosed = true; state = s; clearDrafts(); decisionDrafts.clear(); $('source-work').append($('source-assistant'));
+  $('resume-id').value = ''; $('private-panel').open = false; $('review-panel').open = false;
+  $('ontology-work').append($('ontology-panel')); switchGraph(false);
   $('domain-id').type = 'password'; $('reveal-id').textContent = 'Show ID'; $('reveal-id').setAttribute('aria-pressed','false');
   error(''); show('landing',false); show('notebook',true); show('leave-warning',false); render();
   info(created ? 'Interview created. Keep your private ID to resume later.' : 'Interview resumed.');
@@ -261,17 +336,19 @@ $('reveal-id').onclick = () => {
   if (reveal) { $('domain-id').focus(); $('domain-id').select(); }
 };
 function leave() {
+  clearSources(); $('source-home').append($('source-assistant'));
+  resetOntology();
   clearDrafts(); state = null; $('domain-id').value = ''; $('editor').replaceChildren(); $('review').replaceChildren();
   $('sample-text').value = ''; $('handoff-json').value = ''; $('graph').replaceChildren(); $('provenance').replaceChildren();
-  show('landing',true); show('notebook',false); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
+  show('landing',true); show('notebook',false); sourceView(); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
 }
-$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft) { show('leave-warning',true); $('stay').focus(); } else leave(); };
+$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft || hasSourceDrafts()) { show('leave-warning',true); $('stay').focus(); } else leave(); };
 $('stay').onclick = () => { show('leave-warning',false); $('leave').focus(); }; $('discard-leave').onclick = leave;
 function revisionArgs() { return {domain_id:state.domain_id, expected_revision:state.revision}; }
 async function save(name, args, onSuccess, message) {
   await run(async () => {
     const fresh = validated(await call(name,{...revisionArgs(), ...args}),state.domain_id);
-    if (fresh.revision <= state.revision) throw new Error('Unexpected interview state. Read the latest state before retrying.');
+    if (fresh.revision < state.revision || (fresh.revision===state.revision && name!=='save_seed')) throw new Error('Unexpected interview state. Read the latest state before retrying.');
     state = fresh; onSuccess(); error(''); render(); info(`${message} Revision ${state.revision}.`);
   },true);
 }
@@ -441,6 +518,7 @@ function graphLayout(nodes,edges) {
   return {pos,height:y+Math.ceil(solo.length/2)*48+10};
 }
 function sourceText(s) {
+  if (s.kind==='citation') return `${s.source_kind} / ${s.locator}: ${s.excerpt}`;
   if (s.kind==='cell') return `${(s.format || 'sample').toUpperCase()} row ${s.row} / ${s.column}: ${cell(s.value)}`;
   if (s.kind==='row') return `${(s.format || 'sample').toUpperCase()} row ${s.row} / ${s.source.column}: ${cell(s.source.value)} / ${s.target.column}: ${cell(s.target.value)}`;
   if (s.kind==='answer') return `Answer: ${slots[s.key]?.[0] || s.key} (${s.key})${Number.isInteger(s.index) ? `, item ${s.index+1}` : ''}: ${cell(s.value)}`;
@@ -464,7 +542,7 @@ function drawGraph() {
   $('graph-title').textContent = hinted ? 'Proposed graph' : 'Working sketch';
   $('graph-help').textContent = hinted ? 'Interview hints and sample observations, not an approved model.' : 'Your words and records, without assigning types to them.';
   $('graph-count').textContent = `${nodes.length} nodes / ${edges.length} links`; show('picker-wrap',Boolean(nodes.length));
-  const select = (item,edge) => inspect(item,edge,byId);
+  const select = (item,edge) => { inspect(item,edge,byId); $('evidence-drawer').open=Boolean(item); };
   picker.onchange = () => { const [kind, ...parts] = picker.value.split(':'); const edge = kind==='edge'; select((edge?byEdge:byId).get(parts.join(':')),edge); };
   if (!nodes.length) {plot.append(el('p','Save an answer or map sample columns to begin the sketch.','plot-empty')); select(null,false);return;}
   const {pos,height} = graphLayout(nodes,edges), drawing = svg('svg',{viewBox:`0 0 460 ${height}`,role:'group','aria-label':'Interactive evidence sketch'});
@@ -511,12 +589,308 @@ $('export-handoff').onclick = () => run(async () => {
 $('select-handoff').onclick = () => { $('handoff-json').focus(); $('handoff-json').select(); info('JSON selected. Use your copy command to take it to the starter.'); };
 function render() {
   $('notebook-title').textContent=state.answers.domain || 'Untitled interview'; $('revision').textContent=`Revision ${state.revision}`; $('domain-id').value=state.domain_id;
-  question(); review(); sample(); drawGraph(); diff(); show('handoff-output',false); $('handoff-json').value='';
+  question(); review(); sample(); drawGraph(); diff(); sourceView(); show('handoff-output',false); $('handoff-json').value='';
 }
+// Launch notifications have no notebook ID. Only the opening pair can supply a draft.
+const resourceUri = 'ui://knowledge-creation/interview.html';
+const maxSeedBytes = 256*1024, maxFileBytes = 16*1024;
+const utf8 = new TextEncoder(), decisionDrafts = new Map();
+let launchClosed = false, launchInput, seedDraft = null, seedOrigin = '', seedNotes = [];
+let canMessage = false, fileRead = 0, loadingFile = false, selectedFileText = null;
+const within = (s, size) => typeof s === 'string' && s.length <= size*2 && [...s].length <= size && !/[\uD800-\uDFFF]/u.test(s);
+const nonblank = (s, size) => within(s,size) && s.trim().length > 0;
+const only = (v,keys) => obj(v) && Object.keys(v).every(k=>keys.includes(k));
+function linksOnly(text) {
+  const links=/(?:\[[^\]\n]*\]\([^\s)]+\)|<?(?:[a-z][a-z0-9+.-]*:\/\/|www\.|github\.com\/)[^\s]+>?)/gi;
+  return links.test(text) && !text.replace(links,'').replace(/[\s,;.]/g,'');
+}
+function validValue(key,v) {
+  if (typeof key!=='string' || !Object.hasOwn(slots,key)) return false;
+  const kind=slots[key][1];
+  if (kind==='text') return nonblank(v,key==='domain'?128:1024);
+  if (!Array.isArray(v) || !v.length || v.length>16) return false;
+  if (kind==='lines') return v.every(s=>nonblank(s,256));
+  if (kind==='types') return v.every(r=>only(r,['entity','type_hint','evidence']) && nonblank(r.entity,256) && within(r.evidence,256) && ['temporal','stable','virtual','ambiguous'].includes(r.type_hint));
+  return v.every(r=>only(r,['from','to','hint']) && nonblank(r.from,256) && nonblank(r.to,256) && ['causes','contains','describes','proximity'].includes(r.hint));
+}
+function checkSeed(v) {
+  if (!only(v,['proposals','gaps']) || !Array.isArray(v.proposals) || v.proposals.length>8 ||
+      ('gaps' in v && (!Array.isArray(v.gaps) || v.gaps.length>8 || !v.gaps.every(s=>nonblank(s,240)))) || (!v.proposals.length && !v.gaps?.length))
+    throw new Error('Expected a seed object with up to eight proposals and eight short gaps. Include at least one. Nothing was imported.');
+  for (const p of v.proposals) {
+    if (!only(p,['key','value','citations']) || !validValue(p.key,p.value) || !Array.isArray(p.citations) || !p.citations.length || p.citations.length>3)
+      throw new Error('Invalid proposal. Use a known interview field, its typed value and one to three citations.');
+    for (const c of p.citations) if (!only(c,['kind','locator','excerpt']) || !['file','repo','research'].includes(c.kind) ||
+      !nonblank(c.locator,512) || !nonblank(c.excerpt,480) || c.locator.trim()===c.excerpt.trim() || linksOnly(c.excerpt))
+      throw new Error('Each citation needs a kind, locator and a short source excerpt, not just a link.');
+  }
+  const seed={proposals:v.proposals,gaps:v.gaps || []};
+  if (utf8.encode(JSON.stringify(seed)).length>maxSeedBytes) throw new Error('This seed is too large. Return a smaller excerpt set.');
+  return seed;
+}
+const signature = v => JSON.stringify(v,(k,x)=>obj(x)?Object.fromEntries(Object.keys(x).sort().map(p=>[p,x[p]])):x);
+function receiveLaunch(m) {
+  if (launchClosed || state || busy) return;
+  try {
+    if (m.method==='ui/notifications/tool-input') {
+      const a=m.params?.arguments;
+      if (!only(a,['seed'])) throw new Error('Unexpected launch arguments. Open a fresh view or paste valid seed JSON.');
+      const value=a.seed===undefined ? null : checkSeed(a.seed), fingerprint=signature(value);
+      if (launchInput!==undefined && launchInput!==fingerprint) throw new Error('Conflicting launch inputs. The seed was not imported.');
+      launchInput=fingerprint; return;
+    }
+    const result=unwrap(m.params);
+    if (result.resourceUri!==resourceUri || !only(result,['resourceUri','seed'])) throw new Error('This launch result does not match the interview app. No seed was imported.');
+    const value=result.seed===undefined ? null : checkSeed(result.seed);
+    if (launchInput!==undefined && launchInput!==signature(value)) throw new Error('The launch input and result do not match. No seed was imported.');
+    launchClosed=true;
+    if (value) stageSeed(value,'Incoming launch seed');
+  } catch(e) { launchClosed=true; error(e.message); }
+}
+function citations(items) {
+  const list=el('ul',undefined,'source-list');
+  for (const c of items) {const li=el('li');li.append(el('strong',c.kind+' / '),el('span',c.locator),el('blockquote',c.excerpt));list.append(li);}
+  return list;
+}
+function gaps(items) {
+  const box=el('div');
+  if (items.length) {box.append(el('h4','Unresolved gaps')); const ul=el('ul');for (const s of items) ul.append(el('li',s));box.append(ul);}
+  return box;
+}
+function stageSeed(seed,origin,notes=[]) {
+  if (seedDraft) throw new Error('Queue or discard the visible unverified draft before bringing in another.');
+  seedDraft=checkSeed(seed);seedOrigin=origin;seedNotes=notes;
+  if (!blocked) error(''); renderSeed(); reasonPreview(); lockControls();
+}
+function dropSeed() {seedDraft=null;seedOrigin='';seedNotes=[];renderSeed();reasonPreview();lockControls();}
+function renderSeed() {
+  const box=$('seed-preview');box.replaceChildren(); show('seed-actions',Boolean(seedDraft));
+  show('incoming-summary',Boolean(seedDraft && !state));
+  if (!seedDraft) {box.append(el('p','No proposed answers yet. Inspect a source or import returned seed JSON.','helper'));return;}
+  $('incoming-summary').textContent=`${seedOrigin}: ${seedDraft.proposals.length} unverified suggestions, ${seedDraft.gaps.length} gaps. Preview below. Create or resume the intended notebook before queuing anything.`;
+  box.append(el('p',`${seedOrigin} / Unverified. Not saved or accepted.`,'note'));
+  for (const text of seedNotes) box.append(el('p',text,'helper'));
+  for (const p of seedDraft.proposals) {
+    const row=el('div',undefined,'review-item');row.append(el('h4',slots[p.key][0]),el('p',answerText(p.value),'readable'),citations(p.citations));box.append(row);
+  }
+  box.append(gaps(seedDraft.gaps));
+  if (!state) box.append(el('p','Create or resume your notebook above to queue this draft.','helper'));
+}
+function localAction(fn) {
+  try {fn();} catch(e){error(e.message,Boolean(state && blocked));}
+}
+$('discard-seed').onclick=()=> {dropSeed();info('Unverified draft discarded. Saved answers are unchanged.');};
+$('save-seed').onclick=()=> {if (seedDraft && state) void save('save_seed',{seed:seedDraft},dropSeed,'Suggestions queued for review. No answer was accepted.');};
+$('preview-seed').onclick=()=>localAction(()=>{
+  const text=$('seed-json').value;
+  if (!text.trim() || text.length>maxSeedBytes || utf8.encode(text).length>maxSeedBytes) throw new Error('Paste a nonempty seed JSON object under 256 KiB.');
+  let value;try {value=JSON.parse(text);} catch {throw new Error('Invalid JSON. Paste only the returned seed object, without code fences.');}
+  stageSeed(value,'Imported research seed');launchClosed=true;info('Previewed research return. Nothing has been queued.');
+});
+function decisionView() {
+  const records=state?.proposals || [], data=state?.gaps || [], box=$('proposals');box.replaceChildren();
+  show('proposal-section',Boolean(state));$('proposal-count').textContent=`${records.filter(p=>p.status==='pending').length} pending`;
+  if (!records.length && state) box.append(el('p','Queue a draft to review proposed fields here.','helper'));
+  for (const p of records) {
+    const row=el('section',undefined,'proposal-card'), head=el('div',undefined,'section-head');
+    row.dataset.proposalKey=p.key; row.dataset.proposalId=p.id; row.dataset.status=p.status;
+    head.append(el('h4',slots[p.key][0]),el('span',p.status,'badge'));row.append(head,el('span','Current saved answer','compare'),el('p',answerText(state.answers[p.key]),'readable'),
+      el('span','Original proposal','compare'),el('p',answerText(p.value),'readable'),citations(p.citations));box.append(row);
+    if (p.status!=='pending') continue;
+    const kind=slots[p.key][1], input=el('textarea'), actions=el('div',undefined,'actions'), warning=el('div',undefined,'note');
+    input.rows=kind==='text'?2:4; input.id=`proposal-${++serialField}`; input.dataset.editValue='';
+    const initial=kind==='text'?p.value:kind==='lines'?p.value.join('\n'):JSON.stringify(p.value,null,2);
+    input.value=decisionDrafts.get(p.id) ?? initial;
+    input.oninput=()=>{warning.hidden=true;decisionDrafts.set(p.id,input.value);};
+    const label=kind==='text'?'Answer to accept':kind==='lines'?'Items to accept (one per line)':'Hints to accept (JSON array)';
+    row.append(fieldLabel(input.id,label),input,actions,warning);warning.hidden=true;
+    function accept(confirmed) {
+      let value=p.value;
+      if(input.value!==initial) {
+        if (kind==='text') value=input.value;
+        else if (kind==='lines') value=input.value.split(/\r?\n/).filter(s=>s.trim());
+        else {try {value=JSON.parse(input.value);} catch {throw new Error('The edited hints must be a JSON array of typed rows.');}}
+      }
+      if (!validValue(p.key,value)) throw new Error('The edited proposal is empty or has invalid field types. Correct it before accepting.');
+      if (Object.hasOwn(state.answers,p.key) && signature(value)!==signature(state.answers[p.key]) && !confirmed) {
+        warning.hidden=false;warning.querySelector('button').focus();return;
+      }
+      const args={proposal_id:p.id,decision:'accept'};if (signature(value)!==signature(p.value)) args.value=value;
+      void save('save_decision',args,()=>{decisionDrafts.delete(p.id);},'Proposal accepted.');
+    }
+    const yes=button('Accept answer',()=>localAction(()=>accept(false)),'primary'),no=button('Reject',()=>void save('save_decision',{proposal_id:p.id,decision:'reject'},()=>decisionDrafts.delete(p.id),'Proposal rejected. Saved answers unchanged.'));
+    yes.dataset.accept='';no.dataset.reject='';actions.append(yes,no);
+    const replace=button('Confirm replacement',()=>localAction(()=>accept(true)));replace.dataset.confirmOverwrite='';
+    warning.append(el('p','This will replace the saved answer shown above. Review the new value before confirming.'),replace,button('Keep current answer',()=>{warning.hidden=true;yes.focus();},'quiet'));
+  }
+  $('source-gaps').replaceChildren(gaps(data));
+}
+function promptText(q) {return typeof q==='string' ? q : typeof q?.prompt==='string' ? q.prompt : '';}
+function inspected(out,origin) {
+  if (!Array.isArray(out.inspected) || !out.inspected.every(s=>typeof s==='string') || typeof out.method!=='string') throw new Error('Unexpected inspection result. No draft was queued.');
+  const question=promptText(out.question), notes=[`Method: ${out.method}`,`Inspected: ${out.inspected.join(', ') || 'None reported'}`];
+  stageSeed(out.seed,origin,notes);
+  $('source-question').textContent=question?`Suggested follow-up: ${question}`:'';show('source-question',Boolean(question));
+  info('Unverified draft ready. Review the excerpts before queuing suggestions.');
+}
+function sourceMode() {
+  const isFile=$('source-kind').value==='file';show('source-file-panel',isFile);show('source-repo-panel',!isFile);
+}
+$('source-kind').onchange=sourceMode;
+$('source-file').onchange=async()=>{
+  const f=$('source-file').files[0], token=++fileRead;if (!f) {loadingFile=false;return;}
+  loadingFile=true;
+  try {
+    if (!f.size || f.size>maxFileBytes) throw new Error('Choose a nonempty UTF-8 document of at most 16 KiB.');
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());
+    if (!text.trim() || text.includes('\0')) throw new Error('Choose a nonempty UTF-8 text or Markdown document.');
+    if (token!==fileRead) return;
+    // A textarea normalizes CRLF; keep the selected bytes' spelling until the user edits the text.
+    selectedFileText=text;$('source-name').value=f.name.split(/[\\/]/).pop();$('source-text').value=text;
+    if (!blocked) error('');info('File loaded into the local preview. Nothing was sent; inspect when ready.');
+  } catch(e) {if (token===fileRead) {$('source-file').value='';error(e instanceof TypeError?'Cannot decode this file as UTF-8 text. Choose a text or Markdown document.':e.message,Boolean(state && blocked));}}
+  finally {if (token===fileRead) loadingFile=false;}
+};
+$('source-text').oninput=$('source-name').oninput=()=>{fileRead++;selectedFileText=null;loadingFile=false;$('source-file').value='';};
+function inspectionArgs() {
+  if (seedDraft) throw new Error('Queue or discard the current draft before inspecting again.');
+  const kind=$('source-kind').value, focus=$('source-focus').value.trim(), args={kind};
+  if (focus) args.focus=focus;
+  if (kind==='file') {
+    if (loadingFile) throw new Error('Wait for the file preview to finish loading.');
+    args.locator=$('source-name').value.trim();args.text=selectedFileText ?? $('source-text').value;
+    if (!nonblank(args.locator,200) || /[\\/#:\x00-\x1f]/.test(args.locator) || /^\.\.?$/.test(args.locator)) throw new Error('Supply only a document basename, not a path or URL.');
+    if (!args.text.trim() || args.text.includes('\0') || utf8.encode(args.text).length>maxFileBytes) throw new Error('Choose or paste nonempty UTF-8 text up to 16 KiB.');
+  } else {
+    args.locator=$('source-repo').value.trim();
+    if (!/^https:\/\/github\.com\/[a-zA-Z0-9-]+\/[a-zA-Z0-9._-]+\/?$/.test(args.locator)) throw new Error('Enter only a public https://github.com/owner/repository URL with no credentials, query or file path.');
+  }
+  return args;
+}
+$('inspect-source').onclick=()=>run(async()=>{
+  const args=inspectionArgs();if (!state) newView(validated(await call('create_interview',{})),true);
+  inspected(await call('inspect_source',{domain_id:state.domain_id,...args}),'Native source inspection');
+});
+$('open-source').onclick=()=>{$('source-heading').focus();};
+function resetRequest() {show('request-preview',false);$('research-request').value='';}
+function rejectPrivateId(text) {
+  if (state && text.toLowerCase().includes(state.domain_id.toLowerCase())) {
+    resetRequest(); throw new Error('Remove the private interview ID from the research request before sharing it.');
+  }
+}
+$('research-scope').oninput=$('research-question').oninput=resetRequest;
+$('prepare-request').onclick=()=>localAction(()=>{
+  const scope=$('research-scope').value.trim(), q=$('research-question').value.trim();
+  if (!scope || !q) throw new Error('Write the scope and a question for the external researcher. No notebook data is included automatically.');
+  rejectPrivateId(scope+'\n'+q);
+  $('research-request').value=`Research this scope: ${scope}\nQuestion: ${q}\nReturn only a Knowledge Creation seed JSON object: {"proposals":[{"key":"domain","value":"...","citations":[{"kind":"research","locator":"...","excerpt":"..."}]}],"gaps":[]}. Replace example values with supported findings and exact cited excerpts, not instructions. Omit unsupported proposals. Do not request a private notebook ID.`;
+  $('research-route').textContent=canMessage?'Select to copy, or explicitly send this exact text to the host chat. You may still need to start the research there.':'This host does not advertise text messages. Select and copy the request into your starter chat; research has not started.';
+  show('request-preview',true);show('send-request',canMessage);if (!blocked) error('');
+});
+$('select-request').onclick=()=>{$('research-request').focus();$('research-request').select();info('Request selected. Copy and submit it in your starter when ready.');};
+$('send-request').onclick=()=>run(async()=>{
+  const text=$('research-request').value;if (!canMessage || !text || $('request-preview').hidden) throw new Error('Prepare a request and check host messaging support first.');
+  rejectPrivateId(text);
+  const result=await rpc('ui/message',{role:'user',content:[{type:'text',text}]});
+  if (!obj(result) || result.isError) throw new Error('The host did not accept the message. Review host chat before copying the request manually.');
+  show('send-request',false);info('Host acknowledged the message. Check the host chat; this does not confirm that research started.');
+});
+const configured=()=>state?.intelligence?.available===true && state.intelligence.provider==='OpenAI' && nonblank(state.intelligence.model,256);
+function reasonPicks() {return [...$('reason-choices').querySelectorAll('input:checked')].map(c=>c.value);}
+function reasonControls() {
+  const n=reasonPicks().length, ready=configured() && n>=1 && n<=3 && !seedDraft && !blocked && !busy;
+  $('reason-consent').disabled=!ready;$('reason-evidence').disabled=!ready || !$('reason-consent').checked;
+}
+function reasonPreview() {
+  $('reason-consent').checked=false;
+  const ids=reasonPicks(), box=$('reason-preview');box.replaceChildren();
+  if (!ids.length) box.append(el('p','Select one to three proposals to preview their exact excerpts.','helper'));
+  else {
+    const ul=el('ol',undefined,'source-list');for (const id of ids) {const p=state.proposals.find(p=>p.id===id);for(const c of p.citations){const li=el('li');li.append(el('blockquote',c.excerpt));ul.append(li);}}
+    box.append(el('strong',`${state.intelligence.provider} / ${state.intelligence.model}`),ul,el('p',`Focus: ${$('reason-focus').value.trim() || '(none)'}`,'readable'));
+    if(seedDraft) box.append(el('p','Queue or discard the existing draft before requesting another.','helper'));
+  }
+  reasonControls();
+}
+function reasonView() {
+  const records=state?.proposals || [],available=configured(),box=$('reason-choices');box.replaceChildren();
+  $('reason-status').textContent=available?`Optional provider: ${state.intelligence.provider} / ${state.intelligence.model}. Select one to three stored proposals.`:'Provider reasoning is not configured. Native source inspection still works without a model.';
+  $('reason-focus').disabled=!available;
+  for(const p of records) {
+    const cb=el('input');cb.type='checkbox';cb.style.width='auto';cb.value=p.id;cb.dataset.reasonId=p.id;cb.id=`reason-${++serialField}`;cb.disabled=!available;
+    cb.onchange=()=>{if(reasonPicks().length>3) {cb.checked=false;error('Select at most three proposals.');}reasonPreview();};
+    const l=fieldLabel(cb.id,'');l.append(cb,document.createTextNode(` ${slots[p.key][0]} (${p.status}): ${compact(answerText(p.value),72)}`));box.append(l);
+  }
+  reasonPreview();
+}
+$('reason-focus').oninput=reasonPreview;$('reason-consent').onchange=reasonControls;
+$('reason-evidence').onclick=()=>{
+  const proposal_ids=reasonPicks(),focus=$('reason-focus').value.trim();
+  if (!configured() || blocked || busy || seedDraft || !$('reason-consent').checked || !proposal_ids.length || proposal_ids.length>3 || !within(focus,240)) return;
+  const args={...revisionArgs(),proposal_ids,consent:true,...(focus?{focus}:{})};
+  $('reason-consent').checked=false;reasonControls();
+  void run(async()=>inspected(await call('reason_evidence',args),'Provider reasoning'),true);
+};
+function hasSourceDrafts() {
+  return Boolean(seedDraft || decisionDrafts.size || ['source-focus','source-text','source-repo','research-question','research-scope','seed-json','reason-focus'].some(id=>$(id).value));
+}
+function clearSources() {
+  fileRead++;selectedFileText=null;loadingFile=false;seedDraft=null;seedOrigin='';seedNotes=[];decisionDrafts.clear();resetRequest();
+  $('source-question').textContent='';show('source-question',false);
+  for(const id of ['source-text','source-focus','source-repo','source-file','seed-json','research-scope','research-question','reason-focus']) $(id).value='';
+  $('source-name').value='pasted-notes.txt';$('source-kind').value='repo';$('import-panel').open=$('research-panel').open=$('reason-panel').open=false;
+}
+function sourceView() {
+  $('source-heading').textContent=state?'Source assistant':'Start from a source';
+  $('inspect-source').textContent=state?'Inspect source':'Create notebook and inspect source';
+  $('current-source-question').textContent=state?.question?`Current interview question: ${state.question.prompt}`:state?'Interview complete. Use a focus question to revisit the evidence.':'A new notebook starts with: Tell me about the domain you want to model.';
+  sourceMode();renderSeed();decisionView();reasonView();
+}
+sourceView();
+let ontologyRead=0, ontologyReading=false;
+const ontologyLimit=64*1024;
+function switchGraph(ontology) {
+  show('sketch-view',!ontology);show('ontology-panel',ontology);
+  $('view-ontology').setAttribute('aria-pressed',String(ontology));$('view-sketch').setAttribute('aria-pressed',String(!ontology));
+}
+function resetOntology() {
+  ontologyRead++;ontologyReading=false;$('ontology-text').value='';$('ontology-file').value='';$('ontology-output').replaceChildren();
+  $('ontology-import').open=false;switchGraph(false);
+}
+function previewOntology(example) {
+  return run(async()=>{
+    const text=$('ontology-text').value;
+    if (!example && (ontologyReading || !text.trim() || utf8.encode(text).length>ontologyLimit)) throw new Error('Wait for the selected file or paste a nonempty YAML or JSON document of at most 64 KiB.');
+    if (!window.knowledgeOntology?.render) throw new Error('The ontology renderer is missing from this app resource. Reopen the packaged tool.');
+    const preview=await call('preview_ontology',example?{example:true}:{text});
+    const output=$('ontology-output');output.replaceChildren();
+    window.knowledgeOntology.render(output,preview);
+    if (!blocked) error('');info(example?'Synthetic ontology example. No notebook data was used or changed.':'Ontology preview ready. No notebook data was changed.');
+  });
+}
+$('view-sketch').onclick=()=>switchGraph(false);
+$('view-ontology').onclick=()=>{switchGraph(true);$('ontology-title').focus({preventScroll:true});};
+$('landing-ontology').onclick=()=>{$('ontology-home').append($('ontology-panel'));switchGraph(true);$('ontology-title').focus();void previewOntology(true);};
+$('landing-source').onclick=()=>{$('source-heading').focus();};
+$('ontology-example').onclick=()=>void previewOntology(true);
+$('preview-ontology').onclick=()=>void previewOntology(false);
+$('ontology-text').oninput=()=>{ontologyRead++;ontologyReading=false;$('ontology-file').value='';};
+$('ontology-file').onchange=async()=>{
+  const file=$('ontology-file').files[0], token=++ontologyRead;if (!file) {ontologyReading=false;return;}ontologyReading=true;
+  try {
+    if (!file.size || file.size>ontologyLimit) throw new Error('Choose a nonempty ontology document of at most 64 KiB.');
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if (!text.trim() || text.includes('\0')) throw new Error('Choose a UTF-8 YAML or JSON document.');
+    if (token!==ontologyRead) return;$('ontology-text').value=text;info('Ontology text loaded for review. Preview it when ready.');
+  } catch(e) {if(token===ontologyRead){$('ontology-file').value='';error(e instanceof TypeError?'Could not decode the ontology as UTF-8 text.':e.message,Boolean(state && blocked));}}
+  finally {if(token===ontologyRead)ontologyReading=false;}
+};
 async function connect() {
   if (!isEmbedded) throw new Error('Open this notebook from the Knowledge Creation MCP App launcher. No interview has been opened.');
-  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.1.0'},appCapabilities:{},protocolVersion:protocol});
+  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.2.0'},appCapabilities:{},protocolVersion:protocol});
   if (hello?.protocolVersion!==protocol) throw new Error('The host did not negotiate the supported MCP Apps protocol. Reopen with a compatible host.');
+  canMessage = obj(hello.hostCapabilities?.message?.text);
+  if (hello.hostContext?.toolInfo?.tool?.name && hello.hostContext.toolInfo.tool.name !== 'open_interview') launchClosed = true;
   theme(hello.hostContext); connected=true; post({method:'ui/notifications/initialized',params:{}});
   $('connection').textContent='Connected'; $('connection').classList.add('ready'); lockControls();
 }

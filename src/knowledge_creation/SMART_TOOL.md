@@ -1,12 +1,14 @@
 ---
 smart_tool_format: 1
 name: knowledge-creation
-version: 0.1.0
+version: 0.2.0
 description: >-
   Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
 use_cases:
   - >-
     Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
+  - >-
+    Inspect public GitHub documentation or selected text, review cited proposals, and ask for a focused follow-up
 platforms:
   - linux
   - macos
@@ -20,6 +22,10 @@ requires:
     purpose: Run the agent-backed domain-discovery recipe after explicitly exporting a handoff
     install: https://github.com/colombod/amplifier-bundle-knowledge-designer
     optional: true
+  - name: Dedicated OpenAI provider configuration
+    purpose: Enable optional model reasoning over explicitly selected excerpts
+    install: https://platform.openai.com/docs/api-reference/chat/create
+    optional: true
 ---
 
 Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
@@ -31,7 +37,7 @@ wrapper over it, so anything you can do from the shell you can also do from Pyth
 
 - Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
 
-For people, call the model-visible `open_interview` on the `knowledge-creation-mcp` stdio server. In an MCP Apps host the expert can answer, revise and map records directly in the private interview view. Do not collect their answers or resume key in chat. The other MCP tools are app-visible only. For automation use the library or the CLI `interview` capability.
+For people, call `open_interview` on the `knowledge-creation-mcp` stdio server. Use `{}` to start without evidence, or pass a `seed` with proposals backed by **verbatim source passages** and specific locators. A URL or research report summary alone is not a passage. Never request a private resume key in chat. The app can retrieve scoped public documentation, inspect a selected text file, and review imported evidence in the same notebook. Only this launcher is model-visible. The library and CLI expose the same operations for automation.
 
 ## Before writing code
 
@@ -58,13 +64,13 @@ Verify with `knowledge-creation manifest`, which needs no credentials. To upgrad
 
 ## Prerequisites
 
-Every capability is deterministic and needs only `uv`.
+No provider credentials are required for the interview or native source inspection. Public GitHub inspection requires HTTPS access. Optional model analysis requires a server operator to configure `KNOWLEDGE_CREATION_OPENAI_MODEL` and `KNOWLEDGE_CREATION_OPENAI_KEY`. Do not pass API keys in tool arguments.
 
 Runs on Linux, macOS, and Windows.
 
 ## Straight and smart paths
 
-Every capability is deterministic and runs with no model provider configured.
+Use native inspection to select passages and suggest answers without a model. For model-backed interpretation, the expert must separately select saved proposals, review the outgoing excerpts, and consent to one call. No full notebook or resume key is sent. Output is still a suggestion, not a verified conclusion.
 
 ## Output and failure contract
 

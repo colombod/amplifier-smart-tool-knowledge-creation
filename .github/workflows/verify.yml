@@ -20,5 +20,8 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/installed/bin/python" dist/*.whl
           cd "$RUNNER_TEMP"
           installed/bin/knowledge-creation manifest
-          installed/bin/python -c "from importlib.resources import files; assert b'ui/initialize' in files('knowledge_creation').joinpath('ui/interview.html').read_bytes()"
+          installed/bin/knowledge-creation interview --schemas >schemas.json
+          installed/bin/python -c "import json; assert {'inspect_source','save_decision','reason_evidence','preview_ontology'} <= json.load(open('schemas.json')).keys()"
+          installed/bin/python -c "from importlib.resources import files; ui=files('knowledge_creation').joinpath('ui'); assert 'ui/initialize' in ui.joinpath('interview.html').read_text(); assert 'knowledgeOntology' in ui.joinpath('ontology.js').read_text()"
+          printf '%s' '{"example":true}' | installed/bin/knowledge-creation interview preview_ontology >/dev/null
           installed/bin/knowledge-creation-mcp </dev/null

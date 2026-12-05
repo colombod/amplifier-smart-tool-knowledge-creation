@@ -1,8 +1,9 @@
 """One input contract for callers, protocol discovery and validation."""
 
-from typing import Annotated, Any, Literal
+import re
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from knowledge_creation.schemas import KnowledgeCreationError
 
@@ -36,14 +37,17 @@ class LinkHint(Input):
     hint: Literal["causes", "contains", "describes", "proximity"]
 
 
+AnswerValue = (
+    Annotated[str, Field(max_length=1024)]
+    | Annotated[list[Short], Field(max_length=16)]
+    | Annotated[list[TypeHint], Field(max_length=16)]
+    | Annotated[list[LinkHint], Field(max_length=16)]
+)
+
+
 class Answer(Write):
     key: Key
-    value: (
-        Annotated[str, Field(max_length=1024)]
-        | Annotated[list[Short], Field(max_length=16)]
-        | Annotated[list[TypeHint], Field(max_length=16)]
-        | Annotated[list[LinkHint], Field(max_length=16)]
-    )
+    value: AnswerValue
 
 
 class Sample(Write):
@@ -57,6 +61,123 @@ class Mapping(Write):
     label: Short
 
 
+def _nonblank(value: str) -> str:
+    if not value.strip():
+        raise ValueError("Use nonblank text.")
+    return value
+
+
+Locator = Annotated[str, Field(min_length=1, max_length=512), AfterValidator(_nonblank)]
+Excerpt = Annotated[str, Field(min_length=1, max_length=480), AfterValidator(_nonblank)]
+Gap = Annotated[str, Field(min_length=1, max_length=240), AfterValidator(_nonblank)]
+ProposalID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$", min_length=32, max_length=32)]
+_LINK = re.compile(r"(?i)\[[^\]\n]*\]\(\S+\)|<?(?:[a-z][a-z0-9+.-]*://|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}/)\S+")
+
+
+def links_only(text: str) -> bool:
+    """A link can locate a source, but cannot itself serve as quoted evidence."""
+    return bool(_LINK.search(text)) and not _LINK.sub("", text).strip(" \r\n\t,;.")
+
+
+class Citation(Input):
+    kind: Literal["repo", "file", "research"]
+    locator: Locator
+    excerpt: Excerpt
+
+    @model_validator(mode="after")
+    def check_excerpt(self) -> Self:
+        if links_only(self.excerpt) or self.excerpt.strip() == self.locator.strip():
+            raise ValueError("Include a source excerpt, not just its locator.")
+        return self
+
+
+class Proposal(Input):
+    key: Key
+    value: AnswerValue
+    citations: list[Citation] = Field(min_length=1, max_length=3)
+
+    @model_validator(mode="after")
+    def check_answer(self) -> Self:
+        from knowledge_creation.capabilities.interview.dialogue import validated_answer
+
+        if not validated_answer(self.key, self.model_dump(by_alias=True)["value"]):
+            raise ValueError("Provide a nonempty proposal, or record a gap.")
+        return self
+
+
+class Seed(Input):
+    proposals: list[Proposal] = Field(max_length=8)
+    gaps: list[Gap] = Field(default_factory=list, max_length=8)
+
+    @model_validator(mode="after")
+    def check_seed(self) -> Self:
+        if not self.gaps and not self.proposals:
+            raise ValueError("Supply at least one proposal or gap.")
+        return self
+
+
+class Launch(Input):
+    seed: Seed | None = None
+
+    @field_validator("seed", mode="before")
+    @classmethod
+    def present_seed(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("Omit seed to launch a blank review.")
+        return value
+
+
+class SaveSeed(Write):
+    seed: Seed
+
+
+class Decision(Write):
+    proposal_id: ProposalID
+    decision: Literal["accept", "reject"]
+    value: AnswerValue | None = None
+
+    @model_validator(mode="after")
+    def check_value(self) -> Self:
+        if "value" in self.model_fields_set and (self.value is None or self.decision == "reject"):
+            raise ValueError("Only acceptance may include an edited answer.")
+        return self
+
+
+class Inspect(Existing):
+    kind: Literal["repo", "file"]
+    locator: Locator
+    focus: str = Field(default="", max_length=480)
+    text: str = Field(default="", max_length=16 * 1024)
+
+    @model_validator(mode="after")
+    def check_text(self) -> Self:
+        if self.kind == "repo" and "text" in self.model_fields_set:
+            raise ValueError("Repository inspection reads its source; do not supply text.")
+        if self.kind == "file" and (not self.text.strip() or len(self.text.encode("utf-8")) > 16 * 1024):
+            raise ValueError("Supply up to 16 KiB of selected text.")
+        return self
+
+
+class Reason(Write):
+    proposal_ids: list[ProposalID] = Field(min_length=1, max_length=3)
+    focus: str = Field(default="", max_length=240)
+    consent: Literal[True]
+
+    @field_validator("consent", mode="before")
+    @classmethod
+    def explicit_consent(cls, value: object) -> object:
+        if value is not True:
+            raise ValueError("Explicit boolean consent is required.")
+        return value
+
+    @field_validator("proposal_ids")
+    @classmethod
+    def unique_ids(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("Select distinct proposals.")
+        return value
+
+
 OPERATIONS: dict[str, type[Input]] = {
     "create_interview": Input,
     "read_interview": Existing,
@@ -64,6 +185,10 @@ OPERATIONS: dict[str, type[Input]] = {
     "save_sample": Sample,
     "save_mapping": Mapping,
     "export_handoff": Existing,
+    "save_seed": SaveSeed,
+    "save_decision": Decision,
+    "inspect_source": Inspect,
+    "reason_evidence": Reason,
 }
 
 
@@ -74,11 +199,20 @@ def schemas() -> dict[str, dict[str, Any]]:
 def validate(operation: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(operation, str) or operation not in OPERATIONS:
         raise KnowledgeCreationError("Unknown interview operation. Use 'knowledge-creation interview --schemas'.")
+    return _validated(OPERATIONS[operation], arguments, operation)
+
+
+def validate_launch(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Validate draft material only. Opening never creates or reads an interview."""
+    return _validated(Launch, arguments, "open_interview")
+
+
+def _validated(model: type[Input], arguments: dict[str, Any], operation: str) -> dict[str, Any]:
     try:
-        return OPERATIONS[operation].model_validate(arguments).model_dump(by_alias=True)
+        return model.model_validate(arguments).model_dump(by_alias=True, exclude_unset=True)
     except ValidationError as exc:
         # User input can contain sensitive values, even in field names. Do not echo the validation dump.
-        fields = OPERATIONS[operation].model_fields
+        fields = model.model_fields
         error = exc.errors(include_input=False, include_url=False)[0]
         first = next(iter(error["loc"]), None)
         field = f" field '{first}'" if first in fields else " arguments"

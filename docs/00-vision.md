@@ -4,14 +4,16 @@ Conduct a domain interview in the Smart Tool itself. Watch your words and sample
 
 ## Goals
 
+- Start from a public repository, a selected document or cited research. Read the source, propose answers with exact excerpts, and ask a focused follow-up. No suggestion becomes an answer until the expert accepts it.
 - Ask one question at a time. Reflect the expert's words before asking for possible type and relationship hints.
 - Save answers privately by domain. Resume, review and revise them without losing a concurrent edit.
 - Paste a small table or JSON sample, choose how fields connect, and inspect each resulting node or edge back to its source. Show what changed after a save.
+- Put the graph first. Keep the neutral interview graph separate from typed SST artifacts and explicitly labeled synthetic examples.
 - Export exactly the eight-field discovery handoff for Knowledge Designer. The user decides whether to run its agent-backed recipe in the starter.
 
 ## Non-Goals
 
-No automatic classification, approval, publication or model calls. No global domain directory, arbitrary file browser or production dataset ingestion.
+No automatic classification, approval, publication or model calls. Optional model reasoning requires explicit consent for the selected excerpts. No global domain directory, arbitrary file browser, unrestricted web crawler or production dataset ingestion.
 
 ## Principles
 

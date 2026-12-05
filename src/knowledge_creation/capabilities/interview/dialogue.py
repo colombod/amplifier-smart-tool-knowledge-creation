@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from knowledge_creation.capabilities.interview.inputs import LinkHint, TypeHint
+from knowledge_creation.capabilities.interview.inputs import LinkHint, TypeHint, links_only
 from knowledge_creation.schemas import KnowledgeCreationError
 
 # Insertion order is the interview order, independent of how saved JSON was serialized.
@@ -77,12 +77,23 @@ def _validated(answers: dict) -> dict[str, Any]:
     return {key: _answer(key, answers[key]) for key in KINDS if key in answers}
 
 
+def validated_answer(key: str, value: object) -> Any:
+    """Validate a newly supplied answer, independent of the interview's question order."""
+    if key not in KINDS:
+        raise KnowledgeCreationError("Choose an existing interview question key.")
+    if key == "domain" and isinstance(value, str) and len(value) <= 1024 and links_only(value):
+        raise KnowledgeCreationError(
+            "A link locates a source, not a domain. Inspect the source or describe the domain."
+        )
+    return _answer(key, value)
+
+
 def _reflection(answers: dict[str, Any], key: str) -> str:
     # For orientation, refer to a named participant rather than asking if a principle is an entity.
     keys = (
         ("stage2_notes", "focal_points", "scope_in", "domain")
         if key in ("stage2_notes", "relationships")
-        else reversed(KINDS)
+        else reversed(tuple(KINDS)[: list(KINDS).index(key)])
     )
     for previous in keys:
         value = answers.get(previous)
@@ -123,7 +134,7 @@ def save_answer(answers: dict, key: str, value: object) -> None:
     current = next((k for k in KINDS if k not in known), None)
     if key not in known and key != current:
         raise KnowledgeCreationError(f"Answer {current} first, or edit an answer already saved.")
-    answers[key] = _answer(key, value)
+    answers[key] = validated_answer(key, value)
 
 
 def handoff(answers: dict) -> dict[str, Any]:

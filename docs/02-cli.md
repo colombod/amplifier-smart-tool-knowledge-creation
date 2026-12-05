@@ -28,11 +28,11 @@ knowledge-creation manifest
 
 ## knowledge-creation interview
 
-`knowledge-creation interview --schemas` prints the exact input schemas. `knowledge-creation interview OPERATION` reads one argument object on stdin (empty input means `{}`) and prints the returned JSON snapshot or export. Use `create_interview`, `read_interview`, `save_answer`, `save_sample`, `save_mapping` or `export_handoff`. Do not put private keys or answers in command arguments.
+`knowledge-creation interview --schemas` prints all input schemas. `knowledge-creation interview OPERATION` reads one argument object on stdin (empty input means `{}`) and prints the returned JSON. Source inspection and review operations are described in the [library reference](01-library.md#source-assistant). Do not put private keys or answers in command arguments.
 
 ## MCP stdio
 
-`knowledge-creation-mcp` takes no arguments and serves the same operations plus the harmless `open_interview` launcher. It reads and writes newline-delimited MCP JSON-RPC on stdio; it does not listen on a network port. Use the interactive App in a compatible MCP host, not the CLI terminal, for the visual interview.
+`knowledge-creation-mcp` takes no arguments and serves the same operations. Only `open_interview` is model-visible. It reads and writes newline-delimited MCP JSON-RPC on stdio; it does not listen on a network port. Use the interactive App in a compatible MCP host, not the CLI terminal, for the visual interview.
 
 ## Adding a command
 
