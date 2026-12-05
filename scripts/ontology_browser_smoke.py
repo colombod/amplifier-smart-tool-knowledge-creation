@@ -92,6 +92,8 @@ async def landing(app: smoke.App, home: Path) -> int:
     assert view["example"] is True
     output = app.at("#ontology-output")
     await expect(output.get_by_text("Synthetic example", exact=True)).to_be_visible()
+    await expect(output.locator("[data-graph-heading]")).to_be_focused()
+    await output.locator(".whole-model > summary").click()
     atlas = output.get_by_role("region", name="Graph viewport")
     width = await atlas.evaluate("el => el.clientWidth")
     if await app.at("html").get_attribute("data-theme") == "dark":
@@ -100,7 +102,7 @@ async def landing(app: smoke.App, home: Path) -> int:
         assert 840 <= width <= 945, width
     sample = next(n for n in view["nodes"] if n["grounding"].get("sources"))
     # The example must be explorable without creating or resuming a notebook.
-    group = output.get_by_role("button", name=re.compile(re.escape(sample["name"])))
+    group = atlas.get_by_role("button", name=re.compile(re.escape(sample["name"])))
     await group.click()
     await expect(output.locator("[data-ontology-inspector]")).to_contain_text(
         sample["grounding"]["sources"][0]["quote"], use_inner_text=True
@@ -176,8 +178,8 @@ async def camera(app: smoke.App, output: smoke.pw.Locator) -> None:
 async def graph_first(app: smoke.App, size: str) -> dict:
     await expect(app.at("#view-sketch")).to_have_attribute("aria-pressed", "true")
     await expect(app.at("#ontology-panel")).to_be_hidden()
-    graph = app.at("#graph")
-    await expect(graph).to_be_visible()
+    await expect(app.at("#graph-help")).to_contain_text("begin the sketch")
+    await expect(app.at("#working-atlas")).to_be_hidden()
     # Compare actual card geometry; DOM order alone does not exercise responsive CSS.
     plot = await app.at(".map-card").bounding_box()
     prompt = await app.at(".workspace-grid .question").bounding_box()
@@ -204,6 +206,7 @@ async def pasted_model(app: smoke.App, size: str, screenshots: Path | None) -> N
     # Wait for the pasted model rather than the previous synthetic example's SVG.
     await expect(output).to_contain_text("Count seeds", use_inner_text=True)
     await app.at("#ontology-import summary").click()
+    await output.locator(".whole-model > summary").click()
     svg = output.get_by_role("group", name="SST ontology graph", exact=True)
     nodes = {n["id"]: svg.locator(f'[data-node-id="{n["id"]}"]') for n in model["unified_model"]["nodes"]}
     edges = {e["id"]: svg.locator(f'[data-edge-id="{e["id"]}"]') for e in model["unified_model"]["edges"]}
@@ -294,6 +297,7 @@ async def model_boundary(app: smoke.App) -> None:
     view = await app.click("#preview-ontology", TOOL)
     assert (len(view["nodes"]), len(view["edges"])) == (120, 240)
     output = app.at("#ontology-output")
+    await output.locator(".whole-model > summary").click()
     await expect(output.locator("[data-node-id]")).to_have_count(120)
     await expect(output.locator("[data-edge-id]")).to_have_count(240)
     assert await output.locator(".connector").evaluate_all(
@@ -309,6 +313,52 @@ async def model_boundary(app: smoke.App) -> None:
     )
 
 
+async def notebook_entry(app: smoke.App, screenshots: Path | None) -> list[dict]:
+    """Measure the audit's narrower notebook column at actual entry, before scrolling or opening the atlas."""
+    network = (
+        import_module(".network_browser_smoke", __package__) if __package__ else import_module("network_browser_smoke")
+    )
+    raw = json.dumps(network.freight_model())
+    await app.at("#ontology-import summary").click()
+    await app.at("#ontology-text").fill(raw)
+    model = await app.click("#preview-ontology", TOOL)
+    assert (len(model["nodes"]), len(model["edges"])) == (23, 32)
+    await app.at("#ontology-import summary").click()
+    edge = model["edges"][0]
+    source = edge["grounding"]["sources"][0]
+    metrics = []
+    for width, height in ((1200, 860), (390, 844), (320, 568)):
+        await app.page.set_viewport_size({"width": width, "height": height})
+        for theme in ("light", "dark"):
+            await app.page.evaluate(
+                """theme=>document.querySelector('iframe').contentWindow.postMessage({jsonrpc:'2.0',
+                method:'ui/notifications/host-context-changed',params:{theme}},'*')""",
+                theme,
+            )
+            await expect(app.at("html")).to_have_attribute("data-theme", theme)
+            await app.at("#view-sketch").click()
+            await app.at("#view-ontology").click()
+            root = app.at(network.ROOT)
+            await expect(root.locator("[data-graph-heading]")).to_be_focused()
+            await expect(root.locator(".atlas g[role=button]")).to_have_count(0)
+            data = await root.evaluate(network.LOCAL_MEASURE, source)
+            assert data["pageWidth"] == width, data
+            assert data["page"][3] == height, data
+            labels = data["terms"]
+            witness = data["witness"]
+            assert len(labels) == 3, data
+            assert witness["quote"], data
+            assert witness["ref"], data
+            boxes = [t["box"] for t in labels] + witness["quote"] + witness["ref"]
+            assert all(network.contains(data["page"], box) for box in boxes), ("Clipped before any scroll", data)
+            min_px = min(t["font"] for t in [*labels, witness])
+            assert min_px >= 14, data
+            assert all(t["painted"] for t in [*labels, witness]), data
+            await app.screenshot(screenshots, f"notebook-entry-{width}-{theme}")
+            metrics.append({"width": width, "height": height, "theme": theme, "min_label_or_witness_px": min_px})
+    return metrics
+
+
 async def derived_contract(app: smoke.App) -> None:
     """Use the installed renderer API without inventing an artifact or calling the host."""
     output = app.at("#ontology-output")
@@ -319,6 +369,7 @@ async def derived_contract(app: smoke.App) -> None:
         grounding:{tier:'Scratch hypothesis',rationale:'Matched rule: listing',sources:[{ref:'row 3',quote:'Entry B'}]}}]
     }, id=>el.dataset.selected=id)""")
     await expect(output.get_by_text("Rule preview", exact=True)).to_be_visible()
+    await output.locator(".whole-model > summary").click()
     await expect(output.get_by_role("button", name="Node: Register")).to_be_visible()
     link = output.locator("[data-edge-id=ab]")
     await expect(link.locator("text")).to_have_text("listed in")
@@ -357,6 +408,9 @@ async def viewport(app: smoke.App, rpc: smoke.Stdio, home: Path, size: str, scre
     await expect(app.at("#play-network [data-edge-id]")).to_have_count(0)
     await expect(app.at("#play-sentence")).to_contain_text("Only the relationship name was copied")
     await app.at("#view-ontology").click()
+    audit = await notebook_entry(app, screenshots) if size == "desktop" else []
+    if audit:
+        await app.page.set_viewport_size({"width": width, "height": height})
     await model_boundary(app)
     await derived_contract(app)
     await app.at("#view-sketch").click()
@@ -366,13 +420,14 @@ async def viewport(app: smoke.App, rpc: smoke.Stdio, home: Path, size: str, scre
     )
     assert not result.get("isError")
     assert result["structuredContent"] == original, "Preview changed the notebook"
-    assert app.counts == {TOOL: 3, "create_interview": 1}, app.counts
+    assert app.counts == {TOOL: 3 + bool(audit), "create_interview": 1}, app.counts
     return {
         "viewport": [width, height],
         "theme": await app.at("html").get_attribute("data-theme"),
         **layout,
         "landing_atlas_width": landing_width,
         "largest_model": [120, 240],
+        "notebook_entry_23_nodes_32_links": audit,
         "app_initiated_calls": dict(app.counts),
     }
 

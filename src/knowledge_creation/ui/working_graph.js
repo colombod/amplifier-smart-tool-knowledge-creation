@@ -239,7 +239,8 @@
   function button(m, item, edge, change) {
     let g = m.buttons.get(item.id);
     if (!g) {
-      g = svg('g',{role:'button',tabindex:0,[edge?'data-edge-id':'data-node-id']:item.id});
+      // The native picker addresses every item; the optional drawing is one camera tab stop.
+      g = svg('g',{role:'button',tabindex:-1,[edge?'data-edge-id':'data-node-id']:item.id});
       const activate = () => {select(m,item.id,edge); m.onSelect?.(m.items.get(item.id),edge,{user:true});};
       g.onclick = activate; g.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') {ev.preventDefault(); activate();} };
       (edge ? m.links : m.notes).append(g); m.buttons.set(item.id,g);

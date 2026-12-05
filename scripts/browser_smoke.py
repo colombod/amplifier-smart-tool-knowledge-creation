@@ -46,6 +46,10 @@ TOOLS = {
     "save_sample",
     "save_mapping",
     "export_handoff",
+    "derive_interview",
+    "save_evidence_note",
+    "save_evidence_review",
+    "export_evidence",
 }
 SOURCE_TOOLS = {"inspect_source", "save_seed", "save_decision", "reason_evidence"}
 PIN_TOOLS = {"save_checkpoint", "read_checkpoint", "reflect_checkpoint", "compare_checkpoint", "fork_checkpoint"}
@@ -296,19 +300,20 @@ async def start_and_map(app: App, screenshots: Path | None) -> tuple[str, int]:
     mapped = await app.click("#save-mapping", "save_mapping")
     node = next(n for n in mapped["graph"]["nodes"] if n["label"] == "Citrine-01")
     edge = next(e for e in mapped["graph"]["edges"] if e["from"] == node["id"])
-    await app.at(f'#graph svg [data-node-id="{node["id"]}"]').click()
+    picker = app.at("#graph-picker")
+    await picker.select_option("node:" + node["id"])
     provenance = app.at("#provenance")
     for text in ("crate", "Citrine-01"):
         await expect(provenance).to_contain_text(text)
     await expect(provenance).to_contain_text(re.compile(r"row\s*1", re.I))
-    edge_control = app.at(f'#graph svg [data-edge-id="{edge["id"]}"]')
-    await edge_control.click()
+    await picker.select_option("edge:" + edge["id"])
     for text in ("crate", "aisle", "Citrine-01", "East"):
         await expect(provenance).to_contain_text(text, use_inner_text=True)
     await expect(provenance).to_contain_text(re.compile(r"row\s*1", re.I), use_inner_text=True)
     await app.at("#graph-title").evaluate("el => el.scrollIntoView({block:'start'})")
-    await expect(edge_control).to_be_in_viewport(ratio=0.95)
-    await expect(provenance.get_by_role("listitem")).to_be_in_viewport(ratio=0.95)
+    local = app.at("#working-local")
+    await expect(local.get_by_role("button", name=re.compile("shelved at"))).to_be_in_viewport(ratio=0.95)
+    await expect(local.locator("[data-witness]")).to_be_in_viewport(ratio=0.95)
     await app.screenshot(screenshots, "01-edge-provenance")
 
     await app.at("#mapping-target").select_option("bin")

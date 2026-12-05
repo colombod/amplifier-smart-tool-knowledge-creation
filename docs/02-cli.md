@@ -32,6 +32,8 @@ knowledge-creation manifest
 
 For a headless rule preview, pipe the [rule and records](01-library.md#rule-playground) into `knowledge-creation interview project_rule`. Its output is JSON and it does not open an interview.
 
+For a target-first interview, pipe the source key, revision, pin ID and target name to `knowledge-creation interview derive_interview`. Read [Deriving from an existing source](01-library.md#deriving-from-an-existing-source) for the dialect format, mixed evidence selection, review and separate export.
+
 ## MCP stdio
 
 `knowledge-creation-mcp` takes no arguments and serves the same operations. Only `open_interview` is model-visible. It reads and writes newline-delimited MCP JSON-RPC on stdio; it does not listen on a network port. Use the interactive App in a compatible MCP host, not the CLI terminal, for the visual interview.

@@ -18,6 +18,10 @@ _LAUNCH = "open_interview"
 _DESCRIPTIONS = {
     _LAUNCH: "Open the interview app, optionally with compact proposals backed by verbatim source passages. For missing or inaccessible sources, supply gaps rather than invented evidence. This call does not open storage, fetch a URL, or accept any answer. Never include a private resume key.",
     "create_interview": "Start a new private interview and return its resume key.",
+    "derive_interview": "Start a separate target interview from a named immutable source checkpoint, without converting source nodes, relationships or vocabulary into target facts.",
+    "save_evidence_note": "Submit a pending comment, clarification question or written answer with selected raw witnesses, nodes and edges. Does not accept an answer or modify the handoff.",
+    "save_evidence_review": "Record the curator's explicit decision about a pending evidence note. Accepting the note is not verification of its claims.",
+    "export_evidence": "Return the versioned companion with accepted notes and their cited evidence, not the eight-field discovery handoff.",
     "read_interview": "Read the current interview for a private resume key.",
     "save_answer": "Save or revise an interview answer at the specified revision.",
     "save_sample": "Replace the small sample and reset its mapping at the specified revision.",
@@ -29,9 +33,9 @@ _DESCRIPTIONS = {
     "reason_evidence": "With explicit consent, send excerpts from selected proposals and an optional focus to the operator-configured model for one paid analysis. Does not save its suggestions.",
     "preview_ontology": "Preview a supplied Knowledge Designer SST model or labeled synthetic example without creating a notebook, classifying, approving, or publishing.",
     "project_rule": "Test one bounded rule on explicit flat evidence rows. Return hypothetical links, their witness IDs and row-level explanations. Never opens or writes a notebook.",
-    "save_checkpoint": "Pin the named saved revision, its working graph and optionally an explicitly selected SST model.",
+    "save_checkpoint": "Pin the named saved revision, its working graph and optionally a supplied SST model or typed source dialect.",
     "read_checkpoint": "Inspect one immutable checkpoint in this private notebook without altering the current revision.",
-    "compare_checkpoint": "Compare a pin to another pin or the current guarded revision. Report changes to working evidence and, only with two explicit models, SST nodes, relationships and grounding.",
+    "compare_checkpoint": "Compare a pin to another pin or the current guarded revision. Report working evidence changes and compare compatible explicit source models.",
     "reflect_checkpoint": "Inspect the evidence and limitations of a checkpoint locally, without a model or network call.",
     "fork_checkpoint": "Explicitly continue from a checkpoint in an independent private notebook; do not rewind the original.",
 }
@@ -39,6 +43,7 @@ _READ_ONLY = {
     _LAUNCH,
     "read_interview",
     "export_handoff",
+    "export_evidence",
     "inspect_source",
     "preview_ontology",
     "project_rule",
@@ -114,7 +119,14 @@ def _read_resource(params: Object) -> Object:
     ui = files("knowledge_creation").joinpath("ui")
     html = ui.joinpath("interview.html").read_text(encoding="utf-8")
     # Only executable assets inside the wheel are inlined, never interview data or imported model text.
-    for name in ("ontology", "working_graph", "checkpoint_panel", "playground_engine", "playground_panel"):
+    for name in (
+        "ontology",
+        "working_graph",
+        "checkpoint_panel",
+        "playground_engine",
+        "playground_panel",
+        "evidence_panel",
+    ):
         marker = f"<!-- {name.upper()}_SCRIPT -->"
         script = ui.joinpath(name + ".js").read_text(encoding="utf-8")
         if html.count(marker) != 1 or "</script" in script.lower():

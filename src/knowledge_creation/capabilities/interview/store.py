@@ -9,7 +9,7 @@ import sqlite3
 import stat
 from typing import Any
 
-from knowledge_creation.capabilities.interview import checkpoints, dialogue, inputs, review, sample
+from knowledge_creation.capabilities.interview import checkpoints, dialogue, evidence, inputs, review, sample
 from knowledge_creation.schemas import KnowledgeCreationError
 
 RECIPE = "@knowledge-designer:recipes/domain-discovery.yaml"
@@ -58,8 +58,23 @@ def _view(ident: str, state: dict, pins: list[dict], carried: dict | None) -> di
     }
 
 
-def _create(root: Path, doc: dict, graph: dict, carried: dict | None) -> dict:
+def _create(
+    root: Path, doc: dict, graph: dict, carried: dict | None, source: tuple[dict, dict, dict | None] | None = None
+) -> dict:
     ident = secrets.token_hex(16)
+    owner = evidence.scope(ident)
+    if source is not None:
+        pin, frozen, model = source
+        artifact = checkpoints.preview(model)
+        doc["derivation"] = {
+            "target_domain": doc["answers"]["domain"],
+            "source": {**pin, "artifact": evidence.artifact_info(artifact)},
+        }
+        doc["evidence_catalog"] = evidence.derive(owner, pin, frozen, artifact)
+    else:
+        evidence.rekey_fork(owner, doc)
+    evidence.defaults(owner, 0, doc, graph, checkpoints.preview(carried))
+    evidence.refresh(owner, 0, doc, graph, checkpoints.preview(carried))
     path = root / f"{ident}.sqlite3"
     diff = sample.diff(graph, graph)
     result = _bounded(_view(ident, checkpoints.snapshot(0, doc, graph, diff), [], carried))
@@ -124,9 +139,13 @@ def _existing(db: sqlite3.Connection, root: Path, op: str, args: dict) -> dict:
         raise KnowledgeCreationError(
             f"Revision conflict: current revision is {rev}. Read the interview and review your edit before saving again."
         )
-    if op == "fork_checkpoint":
-        _, frozen, model = checkpoints.load(db, args["checkpoint_id"])
-        return _create(root, checkpoints.document(frozen), frozen["graph"], model)
+    if op in {"fork_checkpoint", "derive_interview"}:
+        pin, frozen, model = checkpoints.load(db, args["checkpoint_id"])
+        if op == "fork_checkpoint":
+            return _create(root, checkpoints.document(frozen), frozen["graph"], model)
+        target: dict = {**dialogue.empty(), "proposals": [], "gaps": []}
+        dialogue.save_answer(target["answers"], "domain", args["target_domain"])
+        return _create(root, target, sample.graph(target), None, (pin, frozen, model))
 
     doc = json.loads(row["document"])
     doc.setdefault("proposals", [])
@@ -140,6 +159,8 @@ def _existing(db: sqlite3.Connection, root: Path, op: str, args: dict) -> dict:
             "output_dir": "discovery",
             "revision": rev,
         }
+    if op == "export_evidence":
+        return _bounded(evidence.export(doc, rev))
     if op == "reason_evidence":
         proposals = {p["id"]: p for p in doc["proposals"]}
         if any(i not in proposals for i in args["proposal_ids"]):
@@ -161,24 +182,35 @@ def _existing(db: sqlite3.Connection, root: Path, op: str, args: dict) -> dict:
             target_model = checkpoints.select_model(args.get("model"), carried)
         return _bounded(checkpoints.compare(source, rev, target_pin, target, target_model))
     ident, pins = args["domain_id"], checkpoints.summaries(db)
+    owner = evidence.scope(ident)
+    evidence.defaults(owner, rev, doc, old, checkpoints.preview(carried))
     previous = json.loads(row["diff"])
     if op == "read_interview":
-        return _view(ident, checkpoints.snapshot(rev, doc, old, previous), pins, carried)
+        return _bounded(_view(ident, checkpoints.snapshot(rev, doc, old, previous), pins, carried))
     if op == "save_checkpoint":
         model = checkpoints.select_model(args.get("model"), carried)
         frozen = checkpoints.snapshot(rev, doc, old, previous)
+        # Plain notebooks need only the existing snapshot: its saved graph and rows already carry the source.
+        if not (doc["derivation"] or doc["evidence_notes"]):
+            for key in evidence.FIELDS:
+                frozen.pop(key)
         pin = checkpoints.insert(db, args["name"], frozen, model, pins)
         _bounded(checkpoints.read(pin, frozen, model))
         graph, pins = old, [*pins, pin]
+    elif op == "save_evidence_note":
+        evidence.save_note(doc, args, owner, rev + 1)
+        graph = old
+    elif op == "save_evidence_review":
+        evidence.review_note(doc, args, owner, rev + 1)
+        graph = old
     elif not _save_document(op, args, doc):
         return _view(ident, checkpoints.snapshot(rev, doc, old, previous), pins, carried)
     else:
         graph = sample.graph(doc)
+        evidence.refresh(owner, rev + 1, doc, graph, checkpoints.preview(carried), replaced_sample=op == "save_sample")
     diff = sample.diff(old, graph)
     result = _bounded(_view(ident, checkpoints.snapshot(rev + 1, doc, graph, diff), pins, carried))
-    if op == "save_checkpoint":
-        db.execute("UPDATE interview SET revision=?, diff=?", (rev + 1, json.dumps(diff)))
-    elif "graph" in columns:
+    if "graph" in columns:
         db.execute(
             "UPDATE interview SET revision=?, document=?, diff=?, graph=?",
             (rev + 1, json.dumps(doc), json.dumps(diff), json.dumps(graph)),
@@ -202,9 +234,9 @@ def _execute(op: str, args: dict[str, Any]) -> dict:
     if not path.exists():
         raise KnowledgeCreationError("Interview not found. Check the private resume key and server.")
     _private(path, directory=False)
-    # A fork leaves the source untouched, but must serialize the revision check with competing writers
+    # A fork or derivation leaves the source untouched, but must serialize the revision check with competing writers
     # until the destination commits (also in WAL mode). A plain read transaction is insufficient for this.
-    lock = op.startswith("save_") or op == "fork_checkpoint"
+    lock = op.startswith("save_") or op in {"fork_checkpoint", "derive_interview"}
     uri = path.as_uri() + ("?mode=rw" if lock else "?mode=ro")
     with closing(sqlite3.connect(uri, timeout=5, uri=True)) as db, db:
         db.row_factory = sqlite3.Row

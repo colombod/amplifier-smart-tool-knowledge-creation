@@ -76,7 +76,22 @@
   function mount(root) {
     const $=name=>root.querySelector(`#play-${name}`);
     const source=$('source'), mode=$('rule'), graph=$('network'), reasons=$('reason-list'), controls=$('rows');
-    let view=null, activeSource=null, serial=0, scratch=new Map();
+    const ruleFields=['rule','field','type','equals','source-field','target-field','relation'], drafts=new Map();
+    let view=null, activeSource=null, serial=0, scratch=new Map(), selectedId=null, selectedName='', selectionNotice='';
+    const values=()=>Object.fromEntries([...ruleFields,'template'].map(id=>[id,$(id).value]));
+    function remember() {
+      if(!activeSource) return;
+      const current=values(), previous=drafts.get(activeSource);
+      drafts.set(activeSource,{values:current,initial:previous?.initial || current,serial,selectedId,selectedName,selectionNotice,
+        rows:[...scratch].map(([id,text])=>({id,value:text.value}))});
+    }
+    function hasDrafts() {
+      remember();
+      return [...drafts.values()].some(d=>d.rows.length || ruleFields.some(id=>d.values[id]!==d.initial[id]));
+    }
+    function selectionStatus() {
+      if($('selection')) $('selection').textContent=selectionNotice || (selectedId?`Inspecting ${selectedName}.`:'');
+    }
     function observed() {
       if(activeSource==='notebook') return notebookRows(view);
       return {rows:fixtures.map(([key,fields])=>({id:`demo:${key}`,layer:'observed',label:`Synthetic ${key}`,fields})),
@@ -97,16 +112,27 @@
       $('template').value=activeSource==='demo'?'started':'blank';
     }
     function useSource(next) {
-      activeSource=next;source.value=next;scratch.clear();serial=0;controls.replaceChildren();setDefaults();
+      remember();
+      activeSource=next;source.value=next;scratch.clear();controls.replaceChildren();
+      const draft=drafts.get(next);
+      serial=draft?.serial || 0;selectedId=draft?.selectedId || null;selectedName=draft?.selectedName || '';
+      selectionNotice=draft?.selectionNotice || '';
+      if(draft) {
+        for(const [id,value] of Object.entries(draft.values)) $(id).value=value;
+        for(const row of draft.rows) appendRow(row.id,row.value);
+      } else setDefaults();
+      remember();
       $('reasons').open=false;update();
     }
     function refresh(fresh) {
+      if(activeSource!==null && view?.domain_id!==fresh?.domain_id) reset();
       view=fresh;source.querySelector('[value=notebook]').disabled=!view;
       if(activeSource===null) useSource(view?'notebook':'demo');
       else update();
     }
     function reset() {
-      view=null;activeSource=null;serial=0;scratch.clear();
+      view=null;activeSource=null;serial=0;scratch.clear();drafts.clear();
+      selectedId=null;selectedName='';selectionNotice='';selectionStatus();
       for(const box of [controls,graph,reasons,$('fields')]) box.replaceChildren();
       for(const key of ['basis','sentence','count']) $(key).textContent='';
       for(const key of ['field','equals','source-field','target-field','relation']) $(key).value='';
@@ -134,16 +160,21 @@
       const box=element('div',undefined,'play-blank');box.append(element('strong',message),element('p',hint,'helper'));
       graph.replaceChildren(box);
     }
-    function addRow() {
-      if(scratch.size>=16) return;
-      const id=`scratch:${++serial}`, group=element('fieldset'), text=element('textarea');
-      const name=element('label','Row fields (flat JSON object)');text.id=`play-row-${serial}`;name.htmlFor=text.id;
-      text.dataset.scratchJson='';text.maxLength=8192;text.rows=3;text.spellcheck=false;text.value=JSON.stringify(templates[$('template').value],null,2);
+    function appendRow(id,value) {
+      const number=id.split(':')[1], group=element('fieldset'), text=element('textarea'), error=element('p',undefined,'helper');
+      const name=element('label','Row fields (flat JSON object)');text.id=`play-row-${number}`;name.htmlFor=text.id;
+      text.dataset.scratchJson='';text.maxLength=8192;text.rows=3;text.spellcheck=false;text.value=value;
+      error.id=`${text.id}-error`;error.dataset.scratchError='';error.hidden=true;error.setAttribute('aria-live','polite');
       const remove=element('button','Remove scratch row'); remove.type='button';remove.dataset.removeScratch='';
       remove.onclick=()=>{scratch.delete(id);group.remove();update();$('add').focus();};
       text.oninput=update;
-      group.append(element('legend',`Scratch row ${serial}`),name,text,remove);controls.append(group);scratch.set(id,text);
-      update();text.focus({preventScroll:true});
+      group.append(element('legend',`Scratch row ${number}`),name,text,error,remove);controls.append(group);scratch.set(id,text);
+      return text;
+    }
+    function addRow() {
+      if(scratch.size>=16) return;
+      const text=appendRow(`scratch:${++serial}`,JSON.stringify(templates[$('template').value],null,2));
+      update();text.focus();text.scrollIntoView({block:'nearest'});
     }
     function update() {
       if(!activeSource) return;
@@ -158,10 +189,22 @@
         (!demo?' Drafts, pending and rejected proposals are excluded.':'');
       reasons.replaceChildren();$('sentence').textContent='';
       try {
+        const invalid=[];
         for(const [id,entry] of scratch) {
-          const fields=scratchFields(entry.value,id);
-          rows.push({id,layer:'scratch',label:`Scratch row ${id.split(':')[1]}`,fields});
+          const error=entry.nextElementSibling, label=`Scratch row ${id.split(':')[1]}`;
+          error.hidden=true;error.textContent='';entry.removeAttribute('aria-invalid');entry.removeAttribute('aria-describedby');
+          try {
+            const fields=scratchFields(entry.value,id), row={id,layer:'scratch',label,fields};
+            // Reuse the engine's bounded flat-record validation without duplicating its scalar contract.
+            window.playgroundEngine.project({rule:{kind:'origin'},records:[row]});
+            rows.push(row);
+          } catch(e) {
+            error.textContent=`${label}: ${e.message} Edit this row to continue.`;
+            error.hidden=false;entry.setAttribute('aria-invalid','true');entry.setAttribute('aria-describedby',error.id);
+            invalid.push(error.textContent);
+          }
         }
+        if(invalid.length) throw new Error(`Fix the scratch evidence below. ${invalid.join(' ')}`);
         const current=rule(), sentence=describe(current);
         $('sentence').textContent=sentence;
         const result=window.playgroundEngine.project({rule:current,records:rows});
@@ -178,10 +221,27 @@
         const nodes=result.nodes.map(n=>({id:n.id,name:n.name,sst_type:'?',grounding:grounding(n)}));
         const edges=result.edges.map(e=>({id:e.id,from:e.from,to:e.to,semantic_label:e.label,label:e.label,edge_type:'derived',
           direction:'forward',grounding:grounding(e)}));
+        const names=new Map([...nodes.map(n=>[n.id,`node "${n.name}"`]),
+          ...edges.map(e=>[e.id,`link "${e.label}" (${nodes.find(n=>n.id===e.from).name} to ${nodes.find(n=>n.id===e.to).name})`])]);
+        if(edges.length) selectionNotice='';
+        if(selectedId && !names.has(selectedId)) {
+          selectionNotice=`Previously inspected ${selectedName} was retracted: the current rule and evidence no longer support it. `+
+            'Inspect evidence and nonmatches for missing witnesses.'+(edges.length?' Showing another result.':' No derived link remains.');
+          selectedId=null;selectedName='';
+        }
         $('count').textContent=`${edges.length} derived ${edges.length===1?'link':'links'}`;
-        if(edges.length) window.knowledgeOntology.render(graph,{title:'Rule preview',nodes,edges});
+        if(edges.length) {
+          let initializing=true;
+          window.knowledgeOntology.render(graph,{title:'Rule preview',nodes,edges},id=>{
+            selectedId=id;selectedName=names.get(id) || '';
+            if(!initializing) selectionNotice='';
+            selectionStatus();remember();
+          },selectedId);
+          initializing=false;
+        }
         else empty('No derived link',demo && mode.value==='usage'?'The demo has a request and return. Add a matching start below to test the rule.':
           'No complete match for this rule. Inspect the evidence below to see why.');
+        selectionStatus();
         $('reasons').firstElementChild.textContent=`Inspect evidence and nonmatches (${rows.length} rows)`;
         for(const {id,matched,reason} of result.matches) {
           const row=byId.get(id), item=element('div',undefined,'review-item');
@@ -194,6 +254,10 @@
         $('count').textContent='Not evaluated';$('reasons').firstElementChild.textContent='Inspect evidence and nonmatches';
         const help=e.message || 'Check the rule fields and the shape of each scratch row.';
         empty('Cannot evaluate this edit',help);reasons.append(element('p',help)); // Never retain a previous match on an incomplete edit.
+        if($('selection')) $('selection').textContent=selectedId?
+          `Inspection of ${selectedName} is unavailable while this edit is invalid. Fix the edit to evaluate its support.`:'';
+      } finally {
+        remember();
       }
     }
     source.onchange=()=>useSource(source.value);mode.onchange=update;$('type').onchange=update;
@@ -204,7 +268,7 @@
       update();$('sentence').textContent='Only the relationship name was copied. Choose a field and a value to test against your evidence.';
       $('field').focus();
     }
-    return {refresh,reset,startNamedRule};
+    return {refresh,reset,startNamedRule,hasDrafts};
   }
   window.playgroundPanel=Object.freeze({mount});
 })();

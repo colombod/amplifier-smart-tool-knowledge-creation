@@ -45,7 +45,14 @@ Configure a trusted local MCP Apps host with the installed `knowledge-creation-m
 {"command":"knowledge-creation-mcp","args":[]}
 ```
 
-Open `open_interview` with `{}`. In the app, start a notebook, resume one with its private key, or start from a source:
+Open `open_interview` with `{}`. Choose how to start:
+
+- **From scratch:** Begin with your own domain and its questions. You can bring the sources below, paste a small sample, or start with no data.
+- **From a pin:** Name the target domain first, then choose a named checkpoint using the source notebook's private key. This opens a separate target notebook. Its source vocabulary, example instances and relationships remain source evidence, not prefilled target answers. A fork, in contrast, continues the same work from a pin.
+
+In either path, select raw inputs, nodes and edges together and attach a comment, clarification question or written answer. Submit the note for review, then accept or reject it. For a derived answer give the target rule, required inputs with witnesses or gaps, and a counterexample. Acceptance records what the curator decided; it does not change a partial answer into a proven conclusion. Export these notes with **reviewed evidence**, not by adding a ninth field to the recipe handoff.
+
+For a from-scratch interview, optional sources include:
 
 - **Public repository:** Enter `https://github.com/OWNER/REPO` and a focus. The assistant reads commit-pinned documents, ranks passages, and proposes answers with exact excerpts and a follow-up question. Change the focus to inspect again. It cannot read private repositories using your GitHub login.
 - **Selected document:** Choose a small UTF-8 text file, or paste its text. Only the displayed name and text are submitted. The server does not read your filesystem.

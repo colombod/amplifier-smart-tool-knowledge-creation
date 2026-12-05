@@ -21,8 +21,8 @@ jobs:
           cd "$RUNNER_TEMP"
           installed/bin/knowledge-creation manifest
           installed/bin/knowledge-creation interview --schemas >schemas.json
-          installed/bin/python -c "import json; assert {'inspect_source','save_decision','reason_evidence','preview_ontology','project_rule','save_checkpoint','read_checkpoint','compare_checkpoint','reflect_checkpoint','fork_checkpoint'} <= json.load(open('schemas.json')).keys()"
-          installed/bin/python -c "from importlib.resources import files; ui=files('knowledge_creation').joinpath('ui'); assert 'ui/initialize' in ui.joinpath('interview.html').read_text(); assert all(ui.joinpath(n+'.js').read_text() for n in ('ontology','working_graph','checkpoint_panel','playground_engine','playground_panel'))"
+          installed/bin/python -c "import json; assert {'inspect_source','save_decision','reason_evidence','preview_ontology','project_rule','save_checkpoint','read_checkpoint','compare_checkpoint','reflect_checkpoint','fork_checkpoint','derive_interview','save_evidence_note','save_evidence_review','export_evidence'} <= json.load(open('schemas.json')).keys()"
+          installed/bin/python -c "from importlib.resources import files; ui=files('knowledge_creation').joinpath('ui'); assert 'ui/initialize' in ui.joinpath('interview.html').read_text(); assert all(ui.joinpath(n+'.js').read_text() for n in ('ontology','working_graph','checkpoint_panel','playground_engine','playground_panel','evidence_panel'))"
           printf '%s' '{"example":true}' | installed/bin/knowledge-creation interview preview_ontology >/dev/null
           installed/bin/knowledge-creation-mcp </dev/null
       - name: Exercise the installed MCP App in offline Chromium
@@ -32,3 +32,4 @@ jobs:
           uv run --no-project "$GITHUB_WORKSPACE/scripts/checkpoint_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"
           uv run --no-project "$GITHUB_WORKSPACE/scripts/network_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"
           uv run --no-project "$GITHUB_WORKSPACE/scripts/playground_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"
+          uv run --no-project "$GITHUB_WORKSPACE/scripts/evidence_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"

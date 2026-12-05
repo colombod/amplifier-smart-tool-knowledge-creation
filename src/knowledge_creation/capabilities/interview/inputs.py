@@ -203,6 +203,10 @@ class ModelText(Input):
     text: str = Field(min_length=1, max_length=ontology_preview.LIMIT)
 
 
+class DialectText(Input):
+    dialect_text: str = Field(min_length=1, max_length=ontology_preview.LIMIT)
+
+
 class ExampleModel(Input):
     example: TrueFlag
 
@@ -217,7 +221,9 @@ def _not_null(value: object) -> object:
     return value
 
 
-ModelSelection = Annotated[ModelText | ExampleModel | CarriedModel | SkipJsonSchema[None], BeforeValidator(_not_null)]
+ModelSelection = Annotated[
+    ModelText | DialectText | ExampleModel | CarriedModel | SkipJsonSchema[None], BeforeValidator(_not_null)
+]
 
 
 class SaveCheckpoint(Write):
@@ -266,6 +272,76 @@ class ReflectCheckpoint(ReadCheckpoint):
     item_id: Annotated[Short | SkipJsonSchema[None], BeforeValidator(_not_null)] = None
 
 
+class Derive(AtCheckpoint):
+    target_domain: Annotated[str, Field(min_length=1, max_length=128), AfterValidator(_nonblank)]
+
+
+NoteText = Annotated[str, Field(min_length=1, max_length=2048), AfterValidator(_nonblank)]
+InputName = Annotated[str, Field(min_length=1, max_length=256), AfterValidator(_nonblank)]
+
+
+class EvidenceMatch(Input):
+    evidence_id: ProposalID
+    field: InputName
+    equals: (
+        Short
+        | bool
+        | Annotated[int, Field(ge=-(2**53 - 1), le=2**53 - 1)]
+        | Annotated[float, Field(allow_inf_nan=False)]
+        | None
+    )
+
+    @field_validator("equals", mode="before")
+    @classmethod
+    def exact_integer(cls, value: object) -> object:
+        if type(value) is int and abs(value) > 2**53 - 1:
+            raise ValueError("Quote large integer identifiers to preserve their exact value.")
+        return value
+
+
+class RequiredEvidence(Input):
+    name: InputName
+    status: Literal["witnessed", "missing", "ambiguous", "contradicted"]
+    evidence_ids: list[ProposalID] = Field(max_length=12)
+    detail: Annotated[str, Field(min_length=1, max_length=512), AfterValidator(_nonblank)]
+    match: Annotated[EvidenceMatch | SkipJsonSchema[None], BeforeValidator(_not_null)] = None
+
+    @model_validator(mode="after")
+    def check_ids(self) -> Self:
+        ids = set(self.evidence_ids)
+        if len(ids) != len(self.evidence_ids) or (self.status == "witnessed" and not ids):
+            raise ValueError("Cite distinct selected records for each witnessed input.")
+        if self.match and self.match.evidence_id not in ids:
+            raise ValueError("Match a record cited by this input.")
+        return self
+
+
+class EvidenceNote(Write):
+    kind: Literal["comment", "question", "answer"]
+    text: NoteText
+    selection: list[ProposalID] = Field(min_length=1, max_length=12)
+    rule: Annotated[NoteText | SkipJsonSchema[None], BeforeValidator(_not_null)] = None
+    required_inputs: list[RequiredEvidence] = Field(default_factory=list, max_length=12)
+    counterexample: Annotated[NoteText | SkipJsonSchema[None], BeforeValidator(_not_null)] = None
+
+    @model_validator(mode="after")
+    def check_selection(self) -> Self:
+        selected = set(self.selection)
+        if len(selected) != len(self.selection):
+            raise ValueError("Select distinct evidence records.")
+        if any(not selected.issuperset(i.evidence_ids) for i in self.required_inputs):
+            raise ValueError("Cite only evidence included in the selection.")
+        names = {i.name.strip().casefold() for i in self.required_inputs}
+        if len(names) != len(self.required_inputs):
+            raise ValueError("Give each required input a distinct name.")
+        return self
+
+
+class EvidenceReview(Write):
+    note_id: ProposalID
+    decision: Literal["accept", "reject"]
+
+
 OPERATIONS: dict[str, type[Input]] = {
     "create_interview": Input,
     "read_interview": Existing,
@@ -282,6 +358,10 @@ OPERATIONS: dict[str, type[Input]] = {
     "compare_checkpoint": CompareCheckpoint,
     "reflect_checkpoint": ReflectCheckpoint,
     "fork_checkpoint": AtCheckpoint,
+    "derive_interview": Derive,
+    "save_evidence_note": EvidenceNote,
+    "save_evidence_review": EvidenceReview,
+    "export_evidence": Existing,
 }
 
 
