@@ -160,7 +160,7 @@ async def blank_file(app: smoke.App, rpc: smoke.Stdio, temp: Path, screenshots: 
     assert accepted["answers"] == {"domain": study["value"]}
     assert accepted["domain_id"] == original["domain_id"]
     node = next(n for n in accepted["graph"]["nodes"] if n["label"] == study["value"])
-    await app.at(f'#graph [data-node-id="{node["id"]}"]').click()
+    await app.at("#graph-picker").select_option("node:" + node["id"])
     for citation in study["citations"]:
         await expect(app.at("#provenance")).to_contain_text(citation["locator"], use_inner_text=True)
         await expect(app.at("#provenance")).to_contain_text(citation["excerpt"], use_inner_text=True)

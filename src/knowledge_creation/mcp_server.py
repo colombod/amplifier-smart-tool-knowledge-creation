@@ -33,9 +33,9 @@ _DESCRIPTIONS = {
     "reason_evidence": "With explicit consent, send excerpts from selected proposals and an optional focus to the operator-configured model for one paid analysis. Does not save its suggestions.",
     "preview_ontology": "Preview a supplied Knowledge Designer SST model or labeled synthetic example without creating a notebook, classifying, approving, or publishing.",
     "project_rule": "Test one bounded rule on explicit flat evidence rows. Return hypothetical links, their witness IDs and row-level explanations. Never opens or writes a notebook.",
-    "save_checkpoint": "Pin the named saved revision, its working graph and optionally an explicitly selected SST model.",
+    "save_checkpoint": "Pin the named saved revision, its working graph and optionally a supplied SST model or typed source dialect.",
     "read_checkpoint": "Inspect one immutable checkpoint in this private notebook without altering the current revision.",
-    "compare_checkpoint": "Compare a pin to another pin or the current guarded revision. Report changes to working evidence and, only with two explicit models, SST nodes, relationships and grounding.",
+    "compare_checkpoint": "Compare a pin to another pin or the current guarded revision. Report working evidence changes and compare compatible explicit source models.",
     "reflect_checkpoint": "Inspect the evidence and limitations of a checkpoint locally, without a model or network call.",
     "fork_checkpoint": "Explicitly continue from a checkpoint in an independent private notebook; do not rewind the original.",
 }
