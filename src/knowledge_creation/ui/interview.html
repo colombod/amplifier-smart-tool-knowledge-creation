@@ -192,7 +192,8 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
     <section id="derive-entry" class="entry" aria-labelledby="derive-title" hidden>
       <h2 id="derive-title">What do you want to study?</h2>
       <label for="derive-name">Target domain or question</label><input id="derive-name" maxlength="128" autocomplete="off" placeholder="For example: What makes a build check pass?">
-      <label for="derive-key">Source notebook's private ID</label><input id="derive-key" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">
+      <label for="derive-key">Source notebook's private ID</label><input id="derive-key" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="derive-no-key-help">
+      <p class="helper" id="derive-no-key-help">No source notebook ID yet? Start from scratch, open Checkpoints (Pin or review), supply source dialect JSON and name a pin. Keep that source notebook's private ID, then use it here.</p>
       <button type="button" id="derive-load" disabled>Find named checkpoints</button>
       <p class="helper" id="derive-status" role="status">Only the notebook you identify will be read. Use a trusted host; tool history may retain private IDs and evidence.</p>
       <div id="derive-choice" hidden><label for="derive-pin">Source checkpoint</label><select id="derive-pin"></select>
@@ -247,6 +248,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
         <div id="sketch-view"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title" tabindex="-1">Working sketch</h2><p class="helper" id="graph-help"></p></div>
           <div id="picker-wrap" class="graph-pickers" hidden><label>Search graph<input id="graph-search" type="search" placeholder="Name, endpoint or ID"></label><label>Inspect a node or link<select id="graph-picker"></select></label></div>
           <p id="working-change" class="helper" role="status"></p><div id="working-local" data-neighborhood hidden></div>
+          <div class="inspect"><button type="button" id="use-working-evidence" aria-controls="evidence-work" aria-describedby="working-evidence-help" disabled>Use in evidence note</button><p class="helper" id="working-evidence-help" role="status">Inspect a saved node or link to add it to your evidence note.</p></div>
           <details id="working-atlas" hidden><summary>Whole interview graph</summary><div id="graph" class="plot"></div></details>
           <details id="evidence-drawer" class="inspect"><summary>Inspect evidence</summary><div id="provenance" aria-live="polite"></div></details>
           <details id="working-dot" class="dot-view" hidden><summary>Whole graph as DOT text</summary><pre data-dot></pre></details>
@@ -401,7 +403,7 @@ const slots = {
   domain:['Domain','text'], intent:['Intent','text'], scope_in:['In scope','lines'], scope_out:['Out of scope','lines'],
   focal_points:['Focal points','lines'], principles:['Principles','lines'], stage2_notes:['Possible types','types'], relationships:['Possible relationships','links']
 };
-let state = null, editing = null, activeKey = null, selected = null, serialField = 0;
+let state = null, editing = null, activeKey = null, selected = null, workingInspection = null, serialField = 0;
 const drafts = new Map();
 let sampleDraft = null, mapDraft = null;
 function lockControls() {
@@ -410,7 +412,7 @@ function lockControls() {
   for (const id of ['save-answer','save-sample','save-mapping']) $(id).disabled = busy || blocked;
   $('save-seed').disabled = !state || !seedDraft || busy || blocked;
   for (const control of $('proposals').querySelectorAll('button')) control.disabled = busy || blocked;
-  entryControls(); evidence.controls();
+  entryControls(); evidence.controls(); workingEvidenceControls();
   reasonControls();
 }
 async function run(fn, isSave = false) {
@@ -441,7 +443,8 @@ function validated(s, expectedId) {
   return s;
 }
 function clearDrafts() {
-  drafts.clear();sampleDraft=null;mapDraft=null;editing=null;selected=null;blocked=false;
+  drafts.clear();sampleDraft=null;mapDraft=null;editing=null;selected=null;workingInspection=null;blocked=false;
+  workingEvidenceControls();
   $('graph-search').value='';$('working-atlas').open=$('working-dot').open=$('evidence-drawer').open=false;
   $('working-change').textContent='';$('working-local').replaceChildren();$('working-dot').querySelector('pre').textContent='';
   $('graph-picker').replaceChildren();
@@ -644,8 +647,24 @@ function sourceText(s) {
   if (s.kind==='answer') return `Answer: ${slots[s.key]?.[0] || s.key} (${s.key})${Number.isInteger(s.index) ? `, item ${s.index+1}` : ''}: ${cell(s.value)}`;
   return JSON.stringify(s);
 }
+function workingEvidenceControls() {
+  const entry=workingInspection && !busy && !blocked && workingInspection.view===state &&
+    workingInspection.revision===state?.revision && evidence.resolveWorking(workingInspection.kind,workingInspection.item);
+  if (!entry || entry.id!==workingInspection.id) workingInspection=null;
+  $('use-working-evidence').disabled=!workingInspection;
+  $('working-evidence-help').textContent=workingInspection ?
+    'Add this inspected saved item to Review evidence, then continue writing. Nothing is saved or accepted.' :
+    'Inspect a saved node or link to add it to your evidence note.';
+}
+$('use-working-evidence').onclick=()=>{
+  workingEvidenceControls();
+  if (!workingInspection) {($('graph-picker').checkVisibility() ? $('graph-picker') : $('graph-title')).focus();return;}
+  evidence.useWorking(workingInspection.kind,workingInspection.item);
+};
 function inspect(item, edge, nodes, manual) {
   selected = item ? {id:item.id,edge,label:item.label,manual} : null;
+  workingInspection=null;
+  workingEvidenceControls();
   for (const g of $('graph').querySelectorAll('[data-node-id],[data-edge-id]')) g.setAttribute('aria-pressed',String(item && (edge ? g.dataset.edgeId : g.dataset.nodeId) === item.id || false));
   const box = $('provenance'); box.replaceChildren(); $('graph-picker').value = item ? `${edge?'edge':'node'}:${item.id}` : '';
   if (!item) {box.append(el('p','Select a note or connection to trace it to an answer or sample row.','helper'));return;}
@@ -686,9 +705,12 @@ function drawGraph() {
     window.knowledgeOntology.neighborhood(local,all.get(id),localEdges,id=>activate(id));
   }
   function activate(id) {
-    const value=(byEdge.has(id)?'edge:':'node:')+id;
+    const edge=byEdge.has(id), kind=edge?'edge':'node', item=(edge?byEdge:byId).get(id), value=kind+':'+id;
     if (![...picker.options].some(o=>o.value===value)) {search.value='';filter();}
     select(id,true,true);
+    const entry=evidence.resolveWorking(kind,item);
+    workingInspection=entry ? {view:state,revision:state.revision,kind,item:JSON.parse(JSON.stringify(item)),id:entry.id} : null;
+    workingEvidenceControls();
   }
   function draw() {
     window.workingGraph.render({plot,nodes,edges,diff:state.diff,scope:'live',selectedId:selected,
@@ -720,6 +742,7 @@ function render() {
   $('notebook-title').textContent=state.answers.domain || 'Untitled interview'; $('revision').textContent=`Revision ${state.revision}`; $('domain-id').value=state.domain_id;
   question(); review(); sample(); drawGraph(); diff(); sourceView(); checkpoints.render(); show('handoff-output',false); $('handoff-json').value='';
   evidence.render();
+  workingEvidenceControls();
   if (!$('playground-panel').hidden) playground.refresh(state);
 }
 // Launch notifications have no notebook ID. Only the opening pair can supply a draft.
@@ -1054,6 +1077,7 @@ const targetName = () => $('derive-name').value.trim();
 const sourceKey = () => $('derive-key').value.trim();
 const targetRequest = () => JSON.stringify([sourceKey(),$('derive-pin').value,targetName()]);
 function entryControls() {
+  show('derive-no-key-help',!sourceKey());
   $('derive-start').disabled = busy || !connected;
   $('derive-load').disabled = busy || !connected || !targetName() || !sourceKey();
   $('derive-create').disabled = busy || !connected || !targetName() || lookup?.domain_id !== sourceKey() ||
@@ -1067,7 +1091,7 @@ function resetEntry() {
   clearLookup('Only this source notebook will be read. Nothing is saved by a lookup.');
 }
 $('derive-start').onclick=()=>{
-  show('derive-entry',true); $('derive-start').setAttribute('aria-expanded','true'); $('derive-name').focus();
+  show('derive-entry',true); $('derive-start').setAttribute('aria-expanded','true'); entryControls(); $('derive-name').focus();
 };
 $('derive-key').oninput=()=>{clearLookup('Find checkpoints for this private ID.');entryControls();};
 $('derive-name').oninput=$('derive-pin').onchange=entryControls;

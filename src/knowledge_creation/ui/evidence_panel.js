@@ -238,6 +238,33 @@
       syncFields();
     }
     function syncAttributions() {inputs.forEach(syncInput);}
+    function resolveWorking(kind,item) {
+      const current=api.getView();
+      if (!view || view!==current || !Array.isArray(current.evidence_catalog) || api.isBlocked() || api.isBusy() || !['node','edge'].includes(kind) ||
+          !record(item) || typeof item.id!=='string' || !item.id) return null;
+      const records=current.graph?.[kind==='edge'?'edges':'nodes'];
+      if (!Array.isArray(records)) return null;
+      const live=records.filter(r=>r?.id===item.id);
+      if (live.length!==1 || !same(live[0],item)) return null;
+      const matches=current.evidence_catalog.filter(e=>e?.kind===kind && e.layer==='working' &&
+        e.origin?.kind==='notebook' && e.record?.id===item.id);
+      if (matches.length!==1 || !same(matches[0].record,item)) return null;
+      const entry=matches[0];
+      return typeof entry.id==='string' && entry.id && current.evidence_catalog.filter(e=>e?.id===entry.id).length===1 &&
+        same(index.get(entry.id),entry) ? entry : null;
+    }
+    function useWorking(kind,item) {
+      const entry=resolveWorking(kind,item);
+      if (!entry) {notice('This working item is unavailable or ambiguous. Inspect a current saved node or link again.');return false;}
+      if (chosen.has(entry.id)) notice('This item is already selected. Your writing and citations were kept.');
+      else if (chosen.size>=12) {
+        notice('Choose at most 12 items. Uncheck one to add another.');$('search').focus();return false;
+      } else {
+        chosen.add(entry.id);relist();basket();syncAttributions();
+        notice('Working evidence added to the selection. Your writing and citations were kept. Nothing was saved or accepted.');
+      }
+      $('kind').focus();return true;
+    }
     $('kind').onchange=mode;$('add-input').onclick=addInput;
     function invalid(message,control) {
       control.setCustomValidity(message); control.reportValidity();control.focus();
@@ -375,7 +402,7 @@
       for (const key of ['notes','catalog','vocabulary','basket']) $(key).replaceChildren();
       $('basis').textContent='';$('json').value='';$('export').hidden=true;notice('');
     }
-    return Object.freeze({render,controls,reset,dirty});
+    return Object.freeze({render,controls,reset,dirty,resolveWorking,useWorking});
   }
   window.evidencePanel=Object.freeze({mount});
 })();

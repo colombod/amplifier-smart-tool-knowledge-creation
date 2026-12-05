@@ -495,6 +495,60 @@ async def fixture(app: App) -> tuple[dict, dict, dict]:
     return head, pin, frozen
 
 
+async def working_selection(app: App, head: dict, text: str) -> list[str]:
+    """Add exact saved graph records without replacing a raw selection or saving a draft."""
+    local = [
+        item for item in head["evidence_catalog"] if item["origin"]["kind"] == "notebook" and item["layer"] == "working"
+    ]
+    (raw,) = [
+        item for item in head["evidence_catalog"] if item["kind"] == "raw" and item["origin"]["kind"] == "notebook"
+    ]
+    (edge,) = [item for item in local if item["kind"] == "edge"]
+    (node,) = [item for item in local if item["kind"] == "node" and item["record"]["id"] == edge["record"]["from"]]
+    assert raw["layer"] == "sample"
+    assert all(raw["id"] in item["witness_ids"] for item in (node, edge))
+    await app.selection([raw["id"]])
+    await app.select("#evidence-kind", "comment")
+    await app.type("#evidence-text", text)
+    selection = [raw["id"]]
+    before = app.counts.copy()
+    for item in (node, edge):
+        records = head["graph"]["nodes" if item["kind"] == "node" else "edges"]
+        assert [record for record in records if record["id"] == item["record"]["id"]] == [item["record"]]
+        await app.select("#graph-picker", f"{item['kind']}:{item['record']['id']}")
+        await expect(app.at("#working-local")).to_be_visible()
+        await expect(app.at('#working-local button[aria-pressed="true"]')).to_have_count(1)
+        await expect(app.at("#use-working-evidence")).to_be_enabled()
+        await app.press("#use-working-evidence")
+        selection.append(item["id"])
+        await expect(app.at("#evidence-heading")).to_be_visible()
+        await expect(app.at("#evidence-kind")).to_be_focused()
+        await expect(app.at("#evidence-kind")).to_be_in_viewport()
+        await expect(app.at("#evidence-kind")).to_have_value("comment")
+        await expect(app.at("#evidence-text")).to_have_value(text)
+        assert set(await app.selected()) == set(selection), "Graph action replaced or broadened the existing selection"
+        assert await tool(app.rpc, "read_interview", {"domain_id": head["domain_id"]}) == head, (
+            "Adding working evidence saved the draft or changed the notebook"
+        )
+    await app.press("#view-playground")
+    await expect(app.at("#playground-panel")).to_be_visible()
+    projected_picker = '#play-network select[aria-label="Inspect a graph element"]'
+    option = app.at(f'{projected_picker} option[value^="edge:"]')
+    await expect(option).to_have_count(1)
+    projected_id = await option.get_attribute("value")
+    assert projected_id is not None
+    await app.select(projected_picker, projected_id)
+    await expect(app.at("#play-network [data-ontology-inspector]")).to_be_visible()
+    await expect(app.at("#use-working-evidence")).not_to_be_visible()
+    await expect(app.at("#playground-panel #use-working-evidence")).to_have_count(0)
+    assert set(await app.selected()) == set(selection), "A playground projection entered the evidence selection"
+    await expect(app.at("#evidence-text")).to_have_value(text)
+    assert await tool(app.rpc, "read_interview", {"domain_id": head["domain_id"]}) == head
+    assert app.counts == before, "Inspecting or adding graph evidence called a persistence tool"
+    await app.press("#view-sketch")
+    return selection
+
+
 async def original(app: App) -> dict:
     await expect(app.at("#create-interview")).to_be_enabled()
     head, _ = await app.action("#create-interview", "create_interview", {})
@@ -502,18 +556,29 @@ async def original(app: App) -> dict:
     head = await app.save(head, "#save-answer", "save_answer", key="domain", value="Practice original interview")
     assert head["derivation"] is None
     assert not any(item["kind"] == "raw" for item in head["evidence_catalog"])
+    await app.leave()
+    head = await tool(app.rpc, "save_sample", guarded(head, text=json.dumps(SAMPLE_ROWS[:1]), format="json"))
+    head = await tool(app.rpc, "save_mapping", guarded(head, source="trial", target="sheet", label="recorded on"))
+    await app.resume(head)
     await app.evidence()
-    node = next(item for item in head["evidence_catalog"] if item["kind"] == "node")
-    await app.selection([node["id"]])
-    await app.select("#evidence-kind", "comment")
     text = "This original notebook has no imported source dialect."
-    await app.type("#evidence-text", text)
-    head = await app.save(
-        head, "#evidence-save", "save_evidence_note", kind="comment", text=text, selection=[node["id"]]
-    )
+    selection = await working_selection(app, head, text)
+    previous = head
+    head = await app.save(head, "#evidence-save", "save_evidence_note", kind="comment", text=text, selection=selection)
     note = note_with(head, text)
     assert note["status"] == "pending"
+    assert note["selection"] == selection
+    assert note["evidence"] == [
+        next(item for item in previous["evidence_catalog"] if item["id"] == ident) for ident in selection
+    ]
+    assert note["reviewed_revision"] is None
+    assert head["revision"] == previous["revision"] + 1
+    assert head["evidence_notes"] == [*previous["evidence_notes"], note]
+    for field in ("answers", "graph", "sample", "mapping", "derivation", "evidence_catalog"):
+        assert head[field] == previous[field], f"Saving a pending graph note changed {field}"
     assert head["answers"] == {"domain": "Practice original interview"}
+    await expect(app.at(f'#evidence-notes [data-note-id="{note["id"]}"]')).to_have_attribute("data-status", "pending")
+    assert await tool(app.rpc, "read_interview", {"domain_id": head["domain_id"]}) == head
     await app.leave()
     return head
 
@@ -521,6 +586,17 @@ async def original(app: App) -> dict:
 async def derive(app: App, source: dict, pin: dict) -> dict:
     before = app.counts.copy()
     await app.press("#derive-start", budget=20)
+    hint = app.at("#derive-no-key-help")
+    await expect(hint).to_be_visible()
+    await expect(hint).to_contain_text(re.compile(r"start from scratch", re.I))
+    await expect(hint).to_contain_text(re.compile(r"checkpoint", re.I))
+    await expect(hint).to_contain_text(re.compile(r"\bnam(?:e|ed)\b.{0,30}\b(?:pin|checkpoint)\b", re.I))
+    await expect(app.at("#derive-key")).to_have_value("")
+    await expect(app.at("#derive-key")).to_have_attribute(
+        "aria-describedby", re.compile(r"(?:^|\s)derive-no-key-help(?:\s|$)")
+    )
+    await expect(app.at("#derive-load")).to_be_disabled()
+    assert app.counts == before, "Showing first-time guidance must not read or create a notebook"
     await app.type("#derive-name", TARGET)
     await expect(app.at("#derive-name")).to_have_value(TARGET)
     assert app.counts == before, "Naming the target must not read or create a notebook"
@@ -948,6 +1024,7 @@ async def run(binary: Path, chromium: Path | None, screenshots: Path | None) -> 
                     assert await tool(rpc, "read_interview", {"domain_id": source["domain_id"]}) == source
                 async with server(binary, home) as rpc, mounted(browser, rpc) as reopened:
                     apps.append(reopened)
+                    assert await tool(rpc, "read_interview", {"domain_id": original_head["domain_id"]}) == original_head
                     await reopened.resume(pinned)
                     await reopened.evidence()
                     await expect(reopened.at("#evidence-notes")).to_contain_text(CONCLUSION)
@@ -990,6 +1067,10 @@ async def run(binary: Path, chromium: Path | None, screenshots: Path | None) -> 
                     "screenshots_sha256": {path: digest for entry in apps for path, digest in entry.images.items()},
                     "verified": [
                         "original authoring",
+                        "keyboard working node and edge additions preserve raw selection and unsaved writing",
+                        "exact working citations saved pending without answer or graph promotion",
+                        "playground projections cannot add note evidence",
+                        "first-time derivation guidance before source lookup",
                         "target-first named-pin derivation",
                         "generic dialect vocabulary",
                         "keyboard generic pin inclusion and relationship inspector",

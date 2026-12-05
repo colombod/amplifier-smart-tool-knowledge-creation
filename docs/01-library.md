@@ -131,7 +131,9 @@ When pinning a non-SST model, pass `model: {"dialect_text": json.dumps(dialect)}
 
 Fields are flat JSON scalars. Use strings for exact identifiers. The limit is 64 KiB with at most 120 witnesses, 120 nodes and 240 edges. Instance IDs must be unique; endpoints, witness links and type names must resolve within this input. Declaring `Return` alone does not show a book came back. Keep the source predicate `CLOSED_BY` even when asking about a different target, such as whether a deposit is refundable.
 
-**Writing with evidence.** `read_interview` returns `evidence_catalog` with notebook-scoped IDs. Use the IDs actually returned, not labels, source-native IDs, rendered positions or IDs from a different fork.
+**Writing with evidence.** Inspect a saved node or link in the working graph and choose **Use in evidence note**. This adds that exact item to your current selection without saving your draft. Add other nodes, links or raw witnesses in **Review evidence**. Playground projections are not saved evidence.
+
+For headless use, `read_interview` returns `evidence_catalog` with notebook-scoped IDs. Use the IDs actually returned, not labels, source-native IDs, rendered positions or IDs from a different fork.
 
 - `save_evidence_note {domain_id,expected_revision,kind,text,selection,rule?,required_inputs?,counterexample?}` records a pending `comment`, `question` or `answer`. `selection` is an array: raw witnesses, nodes and edges can be mixed. A derived answer must cite its pin and supply the target rule, required inputs and a counterexample.
 - Each required input has `name`, `detail`, `status` (`witnessed`, `missing`, `ambiguous` or `contradicted`) and `evidence_ids` from the selection. To test a local criterion, add `match: {"evidence_id":"<selected ID>","field":"condition","equals":"good"}`. Only the named value is checked. A missing field is not null, `false` is not `0`, and `"0"` is not a number. Without a match, `witnessed` is the curator's attribution.
