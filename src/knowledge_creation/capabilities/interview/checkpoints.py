@@ -5,7 +5,7 @@ import json
 import secrets
 import sqlite3
 
-from knowledge_creation.capabilities.interview import dialect, dialogue, ontology_preview, sample
+from knowledge_creation.capabilities.interview import dialect, dialogue, evidence, ontology_preview, sample
 from knowledge_creation.schemas import KnowledgeCreationError
 
 MAX_PINS = 16
@@ -14,7 +14,7 @@ DOCUMENT_FIELDS = ("answers", "sample", "mapping", "proposals", "gaps")
 
 
 def document(data: dict) -> dict:
-    return {key: data[key] for key in DOCUMENT_FIELDS}
+    return {key: data[key] for key in (*DOCUMENT_FIELDS, *evidence.FIELDS) if key in data}
 
 
 def snapshot(revision: int, doc: dict, graph: dict, diff: dict) -> dict:
@@ -232,6 +232,11 @@ def compare(
     pin, state, model = source
     changed = [f"answers.{k}" for k in dialogue.KINDS if state["answers"].get(k) != target["answers"].get(k)]
     changed += [k for k in ("sample", "mapping", "proposals", "gaps") if state[k] != target[k]]
+    changed += [
+        k
+        for k, default in (("derivation", None), ("evidence_notes", []))
+        if state.get(k, default) != target.get(k, default)
+    ]
     diff = sample.diff(state["graph"], target["graph"])
     left, right = (
         {item["id"]: item for group in ("nodes", "edges") for item in g[group]}
