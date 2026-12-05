@@ -8,7 +8,7 @@ def evaluate(required_input: dict, selected_by_id: dict[str, dict]) -> str:
         return "unavailable"
     record = entry["record"]
     # Only evidence fields are comparable. An edge ID, label or notebook metadata is not a result field.
-    fields = record.get("fields", record if entry["kind"] == "raw" else {})
+    fields = record if entry["layer"] == "sample" else record.get("fields", {})
     if not isinstance(fields, dict) or match["field"] not in fields:
         return "unavailable"
     actual, expected = fields[match["field"]], match["equals"]

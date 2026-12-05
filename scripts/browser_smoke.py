@@ -46,6 +46,10 @@ TOOLS = {
     "save_sample",
     "save_mapping",
     "export_handoff",
+    "derive_interview",
+    "save_evidence_note",
+    "save_evidence_review",
+    "export_evidence",
 }
 SOURCE_TOOLS = {"inspect_source", "save_seed", "save_decision", "reason_evidence"}
 PIN_TOOLS = {"save_checkpoint", "read_checkpoint", "reflect_checkpoint", "compare_checkpoint", "fork_checkpoint"}

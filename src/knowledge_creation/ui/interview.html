@@ -948,7 +948,7 @@ const checkpoints = window.checkpointPanel.mount($('checkpoint-work'),{
 $('open-checkpoints').onclick=()=>$('checkpoint-heading').focus();
 async function connect() {
   if (!isEmbedded) throw new Error('Open this notebook from the Knowledge Creation MCP App launcher. No interview has been opened.');
-  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.4.0'},appCapabilities:{},protocolVersion:protocol});
+  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.5.0'},appCapabilities:{},protocolVersion:protocol});
   if (hello?.protocolVersion!==protocol) throw new Error('The host did not negotiate the supported MCP Apps protocol. Reopen with a compatible host.');
   canMessage = obj(hello.hostCapabilities?.message?.text);
   if (hello.hostContext?.toolInfo?.tool?.name && hello.hostContext.toolInfo.tool.name !== 'open_interview') launchClosed = true;

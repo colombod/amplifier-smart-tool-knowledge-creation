@@ -97,6 +97,10 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
     assert set(tools) == {
         "open_interview",
         "create_interview",
+        "derive_interview",
+        "save_evidence_note",
+        "save_evidence_review",
+        "export_evidence",
         "read_interview",
         "save_answer",
         "save_sample",
@@ -119,6 +123,7 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
             "open_interview",
             "read_interview",
             "export_handoff",
+            "export_evidence",
             "inspect_source",
             "preview_ontology",
             "project_rule",
@@ -149,7 +154,14 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
     assert resource["mimeType"] == content["mimeType"] == _MIME
     ui = files("knowledge_creation").joinpath("ui")
     expected = ui.joinpath("interview.html").read_text(encoding="utf-8")
-    for name in ("ontology", "working_graph", "checkpoint_panel", "playground_engine", "playground_panel"):
+    for name in (
+        "ontology",
+        "working_graph",
+        "checkpoint_panel",
+        "playground_engine",
+        "playground_panel",
+        "evidence_panel",
+    ):
         expected = expected.replace(
             f"<!-- {name.upper()}_SCRIPT -->",
             "<script>" + ui.joinpath(name + ".js").read_text(encoding="utf-8") + "</script>",

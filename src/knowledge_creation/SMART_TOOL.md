@@ -1,7 +1,7 @@
 ---
 smart_tool_format: 1
 name: knowledge-creation
-version: 0.4.0
+version: 0.5.0
 description: >-
   Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
 use_cases:
@@ -13,6 +13,8 @@ use_cases:
     Pin the interview and its graph, compare the evidence across revisions, or continue separately from a checkpoint
   - >-
     Test a relationship rule against saved evidence and see which witnesses support a hypothetical link
+  - >-
+    Derive a new target from a named source pin and review written answers, comments or questions alongside raw witnesses, nodes and directed edges
 platforms:
   - linux
   - macos

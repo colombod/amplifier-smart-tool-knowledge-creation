@@ -203,6 +203,10 @@ class ModelText(Input):
     text: str = Field(min_length=1, max_length=ontology_preview.LIMIT)
 
 
+class DialectText(Input):
+    dialect_text: str = Field(min_length=1, max_length=ontology_preview.LIMIT)
+
+
 class ExampleModel(Input):
     example: TrueFlag
 
@@ -217,7 +221,9 @@ def _not_null(value: object) -> object:
     return value
 
 
-ModelSelection = Annotated[ModelText | ExampleModel | CarriedModel | SkipJsonSchema[None], BeforeValidator(_not_null)]
+ModelSelection = Annotated[
+    ModelText | DialectText | ExampleModel | CarriedModel | SkipJsonSchema[None], BeforeValidator(_not_null)
+]
 
 
 class SaveCheckpoint(Write):

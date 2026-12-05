@@ -5,7 +5,7 @@ import json
 import secrets
 import sqlite3
 
-from knowledge_creation.capabilities.interview import dialogue, ontology_preview, sample
+from knowledge_creation.capabilities.interview import dialect, dialogue, ontology_preview, sample
 from knowledge_creation.schemas import KnowledgeCreationError
 
 MAX_PINS = 16
@@ -60,6 +60,8 @@ def select_model(selection: dict | None, carried: dict | None) -> dict | None:
             )
         # Only the server's previously validated input is eligible. The caller cannot submit a projected graph.
         return carried
+    if "dialect_text" in selection:
+        return {"input": selection, "preview": dialect.preview(selection["dialect_text"])}
     return {"input": selection, "preview": ontology_preview.preview(selection)}
 
 
@@ -150,7 +152,9 @@ def reflection(state: dict, model: dict | None, item_id: str | None = None) -> d
                 "that a workflow actually ran. This reflection did not observe a run or fetch an external source."
             ),
             (
-                "Model types and grounding are claims in the supplied artifact, not an approval."
+                "Source dialect types, relationships and witness bindings are supplied records, not target classifications."
+                if artifact and artifact.get("format") == "source-dialect/v1"
+                else "Model types and grounding are claims in the supplied artifact, not an approval."
                 if artifact and not artifact["example"]
                 else "The included model is a synthetic example, not evidence about this notebook."
                 if artifact
@@ -194,6 +198,24 @@ def _model_comparison(before: dict | None, after: dict | None, to_pin: bool) -> 
         )
     if before is None or after is None:
         return {"status": "not_comparable", "note": " ".join(missing), "nodes": None, "edges": None}
+    if before.get("format") != after.get("format") or (
+        before.get("format") == "source-dialect/v1" and before["name"] != after["name"]
+    ):
+        return {
+            "status": "not_comparable",
+            "note": "Different source model formats or dialects. Shared identifiers do not establish shared semantics.",
+            "nodes": None,
+            "edges": None,
+        }
+    if before.get("format") == "source-dialect/v1":
+        return {
+            "status": "compared",
+            "note": f"Supplied {before['name']} source instances by ID. Comparison does not verify the source claims.",
+            "nodes": _record_diff(before["nodes"], after["nodes"]),
+            "edges": _record_diff(before["edges"], after["edges"]),
+            "witnesses": _record_diff(before["witnesses"], after["witnesses"]),
+            "vocabulary_changed": any(before[k] != after[k] for k in ("node_types", "relationship_types")),
+        }
     source = "synthetic example" if before["example"] else "supplied artifact"
     target = "synthetic example" if after["example"] else "supplied artifact"
     return {
