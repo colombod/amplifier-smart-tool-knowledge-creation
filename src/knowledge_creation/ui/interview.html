@@ -9,14 +9,14 @@
 <style>
 :root {
   color-scheme:light; --paper:#f7f7f1; --card:#fffef9; --ink:#202f2b; --muted:#51645b;
-  --line:#c8d1c7; --accent:#166146; --on-accent:#fff; --tint:#e8f2e9; --dot:#c4d1c3;
+  --line:#79877c; --accent:#166146; --on-accent:#fff; --tint:#e8f2e9; --dot:#c4d1c3;
   --signal:#825017; --soft:#f7eedc; --error:#872e20; --error-bg:#fff0e9; --focus:#366bbc;
   --mono:ui-monospace,SFMono-Regular,Consolas,monospace; --serif:Georgia,'Times New Roman',serif;
   font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:15px; line-height:1.48;
 }
 :root[data-theme=dark] {
   color-scheme:dark; --paper:#18201d; --card:#202b26; --ink:#edf1e8; --muted:#b4c3b8;
-  --line:#46594d; --accent:#9edab4; --on-accent:#12281b; --tint:#293c30; --dot:#405548;
+  --line:#83998a; --accent:#9edab4; --on-accent:#12281b; --tint:#293c30; --dot:#405548;
   --signal:#e4be89; --soft:#403525; --error:#ffb39f; --error-bg:#402923; --focus:#a5cbff;
 }
 * {box-sizing:border-box} [hidden] {display:none!important}
@@ -117,6 +117,22 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 .map-card .plot svg {max-width:700px;margin:auto}.plot-empty {max-width:36ch;margin:auto;padding-top:4rem}
 .map-card summary {font-size:.88rem}.inspect {padding:.6rem 1rem}.inspect select {margin-top:.3rem}
 #ontology-panel {min-width:0;padding:1rem}#ontology-output {margin:.65rem 0;min-width:0}
+[data-neighborhood] {background:var(--tint);border:1px solid var(--line);padding:.7rem;border-radius:6px;min-width:0}
+.local-relation {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;position:relative;isolation:isolate}
+.local-relation::before {content:'';position:absolute;inset:50% 4px auto;border-top:2px solid var(--muted);z-index:-1}
+.local-term {display:grid;gap:.15rem;text-align:left;overflow-wrap:anywhere;white-space:normal;font-size:1rem;padding:.45rem .65rem}
+.local-term small {font:600 .8rem var(--mono);color:var(--muted)}
+.local-term[aria-pressed=true] {border:2px solid var(--accent);background:var(--card)}
+[data-witness] {font-size:1rem;margin-top:.55rem;white-space:pre-wrap;overflow-wrap:anywhere}
+[data-dot] {overflow:auto;max-height:15rem;white-space:pre-wrap;overflow-wrap:anywhere;font: .85rem/1.45 var(--mono)}
+.whole-model,.dot-view {margin-block:.65rem}
+.whole-model .zoom-tools {margin:.4rem 0}
+.find-tools>label {min-width:0;flex:1 1 10rem;margin:0}.find-tools>label:last-child {flex:2 1 14rem}
+.find-tools>label>:is(input,select) {display:block;margin-top:.2rem}
+#picker-wrap {padding:.35rem 1rem}.graph-pickers {display:flex;gap:.5rem;align-items:end;flex-wrap:wrap}
+.graph-pickers label {margin:0;min-width:0;flex:1 1 9rem}.graph-pickers label:last-child {flex:2 1 12rem}
+#working-local {margin:.5rem 1rem}#working-atlas>summary,#working-dot {padding:.2rem 1rem}
+@media(max-width:540px){.local-relation{grid-template-columns:minmax(0,1fr);gap:.4rem}.local-relation::before{inset:4px auto 4px 50%;border-left:2px solid var(--muted)}.local-term{grid-template-columns:minmax(5.6rem,auto) 1fr;align-items:center}}
 #playground-panel {padding:1rem;min-width:0}
 #playground-panel h2,#playground-panel h3 {margin:.25rem 0}
 #playground-panel .play-basis {border-block:1px solid var(--line);padding:.55rem 0;margin:.65rem 0;color:var(--muted)}
@@ -228,14 +244,18 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
     <div class="workspace-grid">
       <section class="card map-card" aria-label="Graph workspace">
         <div class="view-switch" role="group" aria-label="Graph view"><button type="button" id="view-sketch" aria-pressed="true">Interview graph</button><button type="button" id="view-ontology" aria-pressed="false">SST ontology</button><button type="button" id="view-playground" aria-pressed="false">Rule playground</button></div>
-        <div id="sketch-view"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title">Working sketch</h2><p class="helper" id="graph-help"></p></div>
-          <div id="graph" class="plot"></div><details id="evidence-drawer" class="inspect"><summary>Inspect evidence</summary><div id="picker-wrap" hidden><label for="graph-picker">Inspect a node or link</label><select id="graph-picker"></select></div><div id="provenance" aria-live="polite"></div></details>
+        <div id="sketch-view"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title" tabindex="-1">Working sketch</h2><p class="helper" id="graph-help"></p></div>
+          <div id="picker-wrap" class="graph-pickers" hidden><label>Search graph<input id="graph-search" type="search" placeholder="Name, endpoint or ID"></label><label>Inspect a node or link<select id="graph-picker"></select></label></div>
+          <p id="working-change" class="helper" role="status"></p><div id="working-local" data-neighborhood hidden></div>
+          <details id="working-atlas" hidden><summary>Whole interview graph</summary><div id="graph" class="plot"></div></details>
+          <details id="evidence-drawer" class="inspect"><summary>Inspect evidence</summary><div id="provenance" aria-live="polite"></div></details>
+          <details id="working-dot" class="dot-view" hidden><summary>Whole graph as DOT text</summary><pre data-dot></pre></details>
           <div id="diff"></div>
         </div>
         <div id="ontology-work"><section id="ontology-panel" aria-labelledby="ontology-title" hidden>
           <span class="eyebrow">SST / Read-only reference</span><h2 id="ontology-title" tabindex="-1">Ontology explorer</h2><p class="helper">A separate view of an authored Semantic Spacetime ontology. Nothing here assigns types to interview answers or changes your notebook.</p>
           <div class="actions"><button type="button" id="ontology-example">Show synthetic example</button><button type="button" id="ontology-playground">Try a relationship rule</button></div>
-          <div id="ontology-output" aria-live="polite"></div>
+          <div id="ontology-output"></div>
           <button type="button" id="play-selected" hidden></button>
           <details id="ontology-import"><summary>Preview your bundle YAML or JSON</summary><label for="ontology-file">Choose a UTF-8 ontology file (64 KiB max)</label><input type="file" id="ontology-file" accept=".yaml,.yml,.json,text/yaml,application/json">
             <label for="ontology-text">Review or paste the ontology text</label><textarea id="ontology-text" rows="4" spellcheck="false"></textarea><p class="helper">Preview submits this text to your tool host, which may retain the call. It does not save an interview or run the bundle.</p><div class="actions"><button type="button" id="preview-ontology">Preview ontology</button></div>
@@ -260,8 +280,8 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
           </div>
           <p class="note" id="play-sentence"></p>
           <div class="section-head play-result"><h3>Derived network</h3><span class="count" id="play-count" role="status"></span></div>
-          <div id="play-network"></div>
-          <section class="play-edit"><h3>Scratch evidence</h3><p class="helper">Add, edit or remove a row. Changes update the graph immediately. Switching sources or leaving the notebook clears the experiment.</p>
+          <p id="play-selection" role="status"></p><div id="play-network"></div>
+          <section class="play-edit"><h3>Scratch evidence</h3><p class="helper">Rows and rule edits stay in this view, separate for each source. Switch back to continue an experiment. Leaving the notebook or reloading discards them; they are never saved.</p>
             <div id="play-rows"></div><div class="play-tools"><label for="play-template">Start a row from<select id="play-template"><option value="blank">Blank fields</option><option value="started">Synthetic tool start</option><option value="returned">Synthetic tool return</option><option value="origin">Synthetic kind declaration</option></select></label><button type="button" id="play-add">Add scratch row</button></div>
           </section>
           <details id="play-reasons"><summary>Inspect evidence and nonmatches</summary><div id="play-reason-list"></div></details>
@@ -318,6 +338,10 @@ function option(value, label) { return new Option(label, value); }
 function fieldLabel(id, text) { const l = el('label', text); l.htmlFor = id; return l; }
 function button(text, fn, cls) { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; }
 function show(id, visible) { $(id).hidden = !visible; }
+function focusTarget(target) {
+  if(target?.hasAttribute('data-graph-heading')) {target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+  else target?.focus();
+}
 function info(text) { $('status').textContent = text; }
 function error(message, canRefresh = false) {
   $('error-message').textContent = message;
@@ -391,21 +415,37 @@ function lockControls() {
 }
 async function run(fn, isSave = false) {
   if (!connected || busy || (blocked && isSave)) return;
+  const trigger=document.activeElement;
   busy = true; lockControls();
   try { await fn(); }
   catch (e) {
     const text = e.message || 'The operation failed.';
     if (isSave && /conflict|stale|revision.+chang|no completion|before retrying|interrupted|no structured result|unexpected interview state/i.test(text)) blocked = true;
     error(text + (blocked ? ' Your drafts are still here.' : ''), Boolean(state && blocked));
-  } finally { busy = false; lockControls(); checkpoints.render(); }
+  } finally {
+    busy=false;lockControls();checkpoints.render();
+    const target=afterUnlock || trigger;afterUnlock=null;
+    if (document.activeElement===document.body || document.activeElement===trigger) {
+      if (target?.isConnected && target.checkVisibility() && !target.disabled) focusTarget(target);
+      else if (!$('notebook').hidden && $('notebook-title').checkVisibility()) {
+        $('notebook-title').tabIndex=-1;$('notebook-title').focus();
+      }
+    }
+  }
 }
+let afterUnlock=null;
 function validated(s, expectedId) {
   if (!obj(s) || typeof s.domain_id !== 'string' || (expectedId && s.domain_id !== expectedId) || !Number.isSafeInteger(s.revision) || s.revision < 0 || !obj(s.answers) || !obj(s.graph) || !Array.isArray(s.graph.nodes) || !Array.isArray(s.graph.edges) || !obj(s.diff) || !['added','changed','removed'].every(k => Array.isArray(s.diff[k])) || !(s.question === null || (obj(s.question) && Object.hasOwn(slots,s.question.key) && s.question.kind === slots[s.question.key][1] && typeof s.question.prompt === 'string'))) {
     throw new Error('Unexpected interview state. Read the latest state before retrying.');
   }
   return s;
 }
-function clearDrafts() { drafts.clear(); sampleDraft = null; mapDraft = null; editing = null; selected = null; blocked = false; }
+function clearDrafts() {
+  drafts.clear();sampleDraft=null;mapDraft=null;editing=null;selected=null;blocked=false;
+  $('graph-search').value='';$('working-atlas').open=$('working-dot').open=$('evidence-drawer').open=false;
+  $('working-change').textContent='';$('working-local').replaceChildren();$('working-dot').querySelector('pre').textContent='';
+  $('graph-picker').replaceChildren();
+}
 function newView(s, created) {
   evidence.reset(); resetEntry();
   checkpoints.reset(); window.workingGraph.reset('live'); resetOntology();
@@ -443,7 +483,7 @@ function leave() {
   $('sample-text').value = ''; $('handoff-json').value = ''; $('graph').replaceChildren(); $('provenance').replaceChildren();
   show('landing',true); show('notebook',false); sourceView(); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
 }
-$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft || hasSourceDrafts() || evidence.dirty()) { show('leave-warning',true); $('stay').focus(); } else leave(); };
+$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft || hasSourceDrafts() || evidence.dirty() || playground.hasDrafts()) { show('leave-warning',true); $('stay').focus(); } else leave(); };
 $('stay').onclick = () => { show('leave-warning',false); $('leave').focus(); }; $('discard-leave').onclick = leave;
 function revisionArgs() { return {domain_id:state.domain_id, expected_revision:state.revision}; }
 async function save(name, args, onSuccess, message) {
@@ -604,8 +644,8 @@ function sourceText(s) {
   if (s.kind==='answer') return `Answer: ${slots[s.key]?.[0] || s.key} (${s.key})${Number.isInteger(s.index) ? `, item ${s.index+1}` : ''}: ${cell(s.value)}`;
   return JSON.stringify(s);
 }
-function inspect(item, edge, nodes) {
-  selected = item ? {id:item.id,edge} : null;
+function inspect(item, edge, nodes, manual) {
+  selected = item ? {id:item.id,edge,label:item.label,manual} : null;
   for (const g of $('graph').querySelectorAll('[data-node-id],[data-edge-id]')) g.setAttribute('aria-pressed',String(item && (edge ? g.dataset.edgeId : g.dataset.nodeId) === item.id || false));
   const box = $('provenance'); box.replaceChildren(); $('graph-picker').value = item ? `${edge?'edge':'node'}:${item.id}` : '';
   if (!item) {box.append(el('p','Select a note or connection to trace it to an answer or sample row.','helper'));return;}
@@ -617,20 +657,49 @@ function inspect(item, edge, nodes) {
 }
 function drawGraph() {
   const {nodes,edges} = state.graph, byId = new Map(nodes.map(n=>[n.id,n])), byEdge = new Map(edges.map(e=>[e.id,e]));
-  const plot = $('graph'), picker = $('graph-picker'); picker.replaceChildren(option('','Choose an item'));
+  const plot=$('graph'), picker=$('graph-picker'), search=$('graph-search'), local=$('working-local');
   const hinted = Object.hasOwn(state.answers,'stage2_notes') || state.question?.stage === 2;
   $('graph-title').textContent = hinted ? 'Proposed graph' : 'Working sketch';
-  $('graph-help').textContent = 'Saved answers, tentative hints and mapped sample records. A described activity or connection is not proof that it ran.';
+  $('graph-help').textContent = nodes.length?'Saved answers, tentative hints and mapped sample records. A described activity or connection is not proof that it ran.':'Save an answer or map sample columns to begin the sketch.';
   $('graph-count').textContent = `${nodes.length} nodes / ${edges.length} links`; show('picker-wrap',Boolean(nodes.length));
-  const select = (item,edge) => { inspect(item,edge,byId); $('evidence-drawer').open=Boolean(item); };
-  for (const n of nodes) picker.add(option('node:'+n.id,`Node: ${n.label}`));
-  for (const e of edges) picker.add(option('edge:'+e.id,`Link: ${byId.get(e.from)?.label} / ${e.label} / ${byId.get(e.to)?.label}`));
+  for(const id of ['working-local','working-atlas','working-dot','evidence-drawer']) show(id,Boolean(nodes.length));
+  function descriptor(r) {
+    const witness=r.sources?.[0], sources=witness?[{ref:r.kind,quote:sourceText(witness)}]:[];
+    return {d:{id:r.id,grounding:{sources}},name:r.label};
+  }
+  const localNodes=new Map(nodes.map(n=>[n.id,descriptor(n)]));
+  const localEdges=edges.map(e=>({...descriptor(e),a:localNodes.get(e.from),b:localNodes.get(e.to)}));
+  const all=new Map([...localNodes,...localEdges.map(e=>[e.d.id,e])]);
+  const choices=[
+    ...nodes.map(n=>['node:'+n.id,`Node: ${n.label}`]),
+    ...localEdges.map(e=>['edge:'+e.d.id,`Link: ${e.a.name} / ${e.name} / ${e.b.name}`])
+  ];
+  function filter() {
+    const query=search.value.trim().toLowerCase(), matches=choices.filter(pair=>pair.join(' ').toLowerCase().includes(query));
+    picker.replaceChildren(option('',query?`${matches.length} matches`:'Choose a node or relationship'),...matches.map(([id,label])=>option(id,label)));
+    picker.value=(selected?.edge?'edge:':'node:')+selected?.id;
+  }
+  function select(id,manual,reveal=false) {
+    const edge=byEdge.has(id), item=(edge?byEdge:byId).get(id);
+    inspect(item,edge,byId,manual);
+    if(reveal) {$('evidence-drawer').open=Boolean(item);$('working-change').textContent='';}
+    window.knowledgeOntology.neighborhood(local,all.get(id),localEdges,id=>activate(id));
+  }
+  function activate(id) {
+    const value=(byEdge.has(id)?'edge:':'node:')+id;
+    if (![...picker.options].some(o=>o.value===value)) {search.value='';filter();}
+    select(id,true,true);
+  }
   function draw() {
     window.workingGraph.render({plot,nodes,edges,diff:state.diff,scope:'live',selectedId:selected,
-      onSelect:(item,edge,meta) => { if (meta?.user) select(item,edge); }});
+      onSelect:(item,edge,meta) => { if (meta?.user) activate(item.id); }});
   }
-  picker.onchange = () => { const [kind,...parts] = picker.value.split(':'); const edge = kind==='edge'; select((edge?byEdge:byId).get(parts.join(':')),edge); draw(); };
-  const edge = Boolean(selected?.edge); inspect((edge?byEdge:byId).get(selected?.id),edge,byId); draw();
+  picker.onchange=()=>{if(picker.value) activate(picker.value.slice(5));};
+  search.oninput=filter; search.onkeydown=ev=>{if(ev.key==='Enter'&&picker.options.length>1){ev.preventDefault();activate(picker.options[1].value.slice(5));}};
+  if(selected?.manual&&!all.has(selected.id)) $('working-change').textContent=`"${selected.label}" no longer appears in revision ${state.revision}. The saved evidence changed; see Last change below.`;
+  const retained=selected?.manual&&all.has(selected.id);
+  select(retained?selected.id:(edges[0]||nodes[0])?.id,retained);filter();draw();
+  $('working-dot').querySelector('pre').textContent=window.knowledgeOntology.dotText([...localNodes.values()],localEdges);
 }
 function diff() {
   const box=$('diff'), d=state.diff, keys=['added','removed','changed']; box.replaceChildren(); const details=el('details'),summary=el('summary');
@@ -943,12 +1012,13 @@ function previewOntology(example) {
     if (!window.knowledgeOntology?.render) throw new Error('The ontology renderer is missing from this app resource. Reopen the packaged tool.');
     const preview=await call('preview_ontology',example?{example:true}:{text});
     renderOntology(preview);
+    afterUnlock=$('ontology-output').querySelector('[data-graph-heading]');
     previewInput=example?{example:true}:{text};
     if (!blocked) error('');info(example?'Synthetic ontology example. No notebook data was used or changed.':'Ontology preview ready. No notebook data was changed.');
   });
 }
-$('view-sketch').onclick=()=>switchGraph('sketch');
-$('view-ontology').onclick=()=>{switchGraph('ontology');$('ontology-title').focus({preventScroll:true});};
+$('view-sketch').onclick=()=>{switchGraph('sketch');$('graph-title').focus();};
+$('view-ontology').onclick=()=>{switchGraph('ontology');focusTarget($('ontology-output').querySelector('[data-graph-heading]')||$('ontology-title'));};
 $('landing-ontology').onclick=()=>{$('ontology-home').append($('ontology-panel'));switchGraph('ontology');$('ontology-title').focus();void previewOntology(true);};
 function openPlayground() {
   (state?$('playground-work'):$('ontology-home')).append($('playground-panel'));

@@ -200,32 +200,79 @@
     key.append(html('span',generic?'Select a node or link to inspect.':'? Tentative'));return key;
   }
 
-  function render(container,model,onSelect) {
+  // No camera transform is applied to the selected relationship or its witnesses.
+  function neighborhood(box, item, edges, choose) {
+    box.replaceChildren();
+    if (!item) {box.append(html('p','No items to inspect.'));return;}
+    const edge = item.a ? item : edges.find(e=>e.a===item || e.b===item);
+    const related = edges.filter(e => e!==edge && (item.a ?
+      [item.a,item.b].includes(e.a)||[item.a,item.b].includes(e.b) : e.a===item || e.b===item));
+    function term(i,role) {
+      const b=html('button');b.type='button';b.className='local-term';
+      b.append(html('small',role),html('strong',i.name));b.setAttribute('aria-pressed',String(i===item));
+      b.onclick=()=>{choose(i.d.id);box.querySelector('[aria-pressed=true]')?.focus();};return b;
+    }
+    if (edge) {
+      const row=html('div');row.className='local-relation';
+      const symmetric=edge.d.direction==='symmetric', reverse=edge.reverse;
+      row.append(term(reverse?edge.b:edge.a,symmetric?'Endpoint':'From'),term(edge,symmetric?'Symmetric link':'Relationship'),
+        term(reverse?edge.a:edge.b,symmetric?'Endpoint':'To'));box.append(row);
+    } else box.append(term(item,'Node'),html('p','No adjacent relationship in this view.'));
+    const witness=html('div');witness.dataset.witness='';
+    const s=item.d.grounding?.sources?.[0];
+    witness.append(html('strong',s?`Witness: ${s.ref}`:'No source supplied for this item.'));
+    if (s?.quote) witness.append(html('p',s.quote));
+    box.append(witness);
+    if (related.length) {
+      const label=html('label',`Other nearby relationships (${related.length})`);
+      const list=html('select');list.add(new Option('Choose a nearby relationship',''));
+      for (const e of related) list.add(new Option(`${e.a.name} / ${e.name} / ${e.b.name}`,e.d.id));
+      list.onchange=()=>{if(list.value){choose(list.value);box.querySelector('[aria-pressed=true]')?.focus();}};
+      label.append(list);box.append(label);
+    }
+  }
+
+  // Produce text from normalized records; do not execute or embed supplied DOT.
+  function dotText(nodes, edges) {
+    const q=s=>JSON.stringify(String(s));
+    return ['digraph model {',...nodes.map(n=>`  ${q(n.d.id)} [label=${q(n.name)}];`),
+      ...edges.map(e=>`  ${q(e.a.d.id)} -> ${q(e.b.d.id)} [label=${q(e.name)}, dir=${q(e.reverse?'back':e.d.direction==='symmetric'?'none':'forward')}];`),'}'].join('\n');
+  }
+
+  function render(container,model,onSelect,initialId) {
     const generic=Boolean(model.title), graphTitle=model.title||(model.example?'Synthetic example':'Supplied artifact');
     const {nodes,edges,components}=prepare(model,generic);
     const items=[...nodes,...edges], entries=new Map(items.map(i=>[i.d.id,i])), groups=new Map();
     mounts.get(container)?.disconnect();
     const root=html('section');root.className='ontology-viz';
-    const head=html('div'), title=html('div'), bar=html('div'), readout=html('output');
+    const head=html('div'), title=html('h3',graphTitle), bar=html('div'), readout=html('output');
+    title.tabIndex=-1;title.dataset.graphHeading='';
     head.className='tools';bar.className='zoom-tools';readout.setAttribute('aria-label','Graph scale');
-    const count=html('span',`${nodes.length} nodes, ${edges.length} relationships`);count.className='total';title.append(html('strong',graphTitle),count);
+    const count=html('span',`${nodes.length} nodes, ${edges.length} relationships`);count.className='total';
     function button(text,label,fn) {const b=html('button',text);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;bar.append(b);}
     button('-','Zoom out',()=>zoom(scale/1.35));bar.append(readout);button('+','Zoom in',()=>zoom(scale*1.35));
-    button('1:1','Actual size',()=>zoom(1));button('Fit','Fit graph',()=>zoom(null));head.append(title,bar);
+    button('1:1','Actual size',()=>zoom(1));button('Fit','Fit graph',()=>zoom(null));head.append(title,count);
     const atlas=html('div');atlas.className='atlas';atlas.tabIndex=0;atlas.dataset.graphViewport='';atlas.setAttribute('role','region');atlas.setAttribute('aria-label','Graph viewport');
     atlas.setAttribute('aria-description','Drag the background or use arrow keys to pan. Use + and - to zoom or 0 to fit.');
     const graph=svg('svg',{role:'group','aria-label':generic?graphTitle:'SST ontology graph'}), defs=svg('defs'), ns='ontology-'+(++sequence)+'-', ink=svg('g');
-    markers(defs,ns);graph.append(defs,ink);atlas.append(graph);
+    markers(defs,ns);graph.append(defs,ink);
     const find=html('div'), search=html('input'), picker=html('select'), inspector=html('div');find.className='find-tools';
-    search.type='search';search.placeholder='Search nodes and links';search.setAttribute('aria-label','Search graph');picker.setAttribute('aria-label','Inspect a graph element');find.append(search,picker);
+    search.type='search';search.placeholder='Name, endpoint or ID';search.setAttribute('aria-label','Search graph');picker.setAttribute('aria-label','Inspect a graph element');
+    const searchLabel=html('label','Search graph'), pickerLabel=html('label','Inspect a node or relationship');
+    searchLabel.append(search);pickerLabel.append(picker);find.append(searchLabel,pickerLabel);
     inspector.className='trace';inspector.dataset.ontologyInspector='';inspector.hidden=true;inspector.setAttribute('aria-live','polite');
-    root.append(html('style',styles),head,atlas,legend(generic),find,inspector);
+    const local=html('section'), whole=html('details'), dot=html('details'), code=html('pre');
+    local.dataset.neighborhood='';local.setAttribute('aria-label','Local neighborhood');
+    whole.className='whole-model';whole.append(html('summary','Whole model atlas'),bar,atlas,legend(generic));
+    code.dataset.dot='';code.textContent=dotText(nodes,edges);dot.append(html('summary','Whole model as DOT text'),code);
+    root.append(html('style',styles),head,find,local,inspector,whole,dot);
     if (model.unresolved?.length) {const more=html('details');more.append(html('summary',`Unresolved (${model.unresolved.length})`));
       for (const u of model.unresolved) more.append(html('p',typeof u==='string'?u:JSON.stringify(u)));root.append(more);}
     container.replaceChildren(root);
     let selected='',matches=[],scene,scale=1,camera='auto',dims='';
     function inspect(id,reveal=false) {
       const i=entries.get(id); selected=i?id:''; picker.value=selected; inspector.hidden=!i;inspector.replaceChildren();
+      neighborhood(local,i,edges,choose);
       for (const [key,g] of groups) g.setAttribute('aria-pressed',String(key===selected));
       if (i) {
         const d=i.d, g=d.grounding, field=(name,value)=>inspector.append(html('p',name+': '+value));
@@ -249,16 +296,20 @@
       }
       if (onSelect) onSelect(selected);
     }
+    function choose(id) {
+      if (!matches.some(i=>i.d.id===id)) {search.value='';filter();}
+      inspect(id,true);
+    }
     function filter() {
-      const q=pretty(search.value).toLowerCase();matches=items.filter(i=>pretty(i.label+' '+i.d.id).toLowerCase().includes(q));
+      const q=pretty(search.value).toLowerCase();matches=items.filter(i=>pretty([i.label,i.d.id,i.a?.name,i.b?.name].join(' ')).toLowerCase().includes(q));
       const ids=new Set(matches.map(i=>i.d.id));picker.replaceChildren(new Option(q?`${matches.length} matches`:'Inspect a node or relationship',''));
-      for (const i of matches) picker.add(new Option(i.label,i.d.id));picker.value=ids.has(selected)?selected:'';
+      for (const i of matches) picker.add(new Option(i.a?`${i.a.name} / ${i.label} / ${i.b.name}`:i.label,i.d.id));picker.value=ids.has(selected)?selected:'';
       for (const [id,g] of groups) g.classList.toggle('muted-match',!ids.has(id));
     }
-    search.oninput=filter;search.onkeydown=ev=>{if(ev.key==='Enter'&&matches.length){ev.preventDefault();inspect(matches[0].d.id,true);}};picker.onchange=()=>inspect(picker.value,true);
+    search.oninput=filter;search.onkeydown=ev=>{if(ev.key==='Enter'&&matches.length){ev.preventDefault();choose(matches[0].d.id);}};picker.onchange=()=>{if(picker.value)choose(picker.value);};
     function control(i) {
-      const id=i.d.id,g=svg('g',{[i.a?'data-edge-id':'data-node-id']:id,role:'button',tabindex:0,'aria-label':i.label,'aria-pressed':String(selected===id)});
-      groups.set(id,g);g.append(svg('title',{},i.label));g.onclick=()=>inspect(id);g.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();inspect(id);}};return g;
+      const id=i.d.id,g=svg('g',{[i.a?'data-edge-id':'data-node-id']:id,role:'button',tabindex:-1,'aria-label':i.label,'aria-pressed':String(selected===id)});
+      groups.set(id,g);g.append(svg('title',{},i.label));g.onclick=()=>choose(id);g.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();choose(id);}};return g;
     }
     function draw() {
       const focus=document.activeElement,focusId=ink.contains(focus)?(focus.dataset.nodeId??focus.dataset.edgeId):null;
@@ -297,6 +348,8 @@
       atlas.scrollLeft+=b.left+x*scale-cx;atlas.scrollTop+=b.top+y*scale-cy;
     }
     function reflow() {
+      if (!whole.open) return;
+      if (!atlas.contains(graph)) atlas.append(graph);
       const avail=atlas.offsetWidth-2,height=Math.max(210,Math.min(550,window.innerHeight*.55)), key=`${avail}/${height}`;
       if (avail<=0 || key===dims) return; dims=key;
       const prefer=avail<540,candidates=[pack(components,prefer,avail)];
@@ -305,7 +358,8 @@
       scene=candidates.reduce((a,b)=>cost(b)+.015<cost(a)?b:a);if (!nodes.length) scene.w=194;
       atlas.style.height=Math.max(120,Math.min(height,scene.h+2))+'px';draw();size();
     }
-    const observer=new ResizeObserver(()=>{if (root.isConnected) reflow(); else observer.disconnect();});observer.observe(root);mounts.set(container,observer);reflow();
+    const observer=new ResizeObserver(()=>{if (root.isConnected) reflow(); else observer.disconnect();});observer.observe(root);mounts.set(container,observer);
+    whole.ontoggle=reflow;filter();inspect(entries.has(initialId)?initialId:(edges[0]||nodes[0])?.d.id);
     atlas.onkeydown=ev=>{
       if (ev.altKey||ev.ctrlKey||ev.metaKey) return;
       const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
@@ -320,5 +374,5 @@
     atlas.onpointermove=ev=>{if(drag&&atlas.hasPointerCapture(ev.pointerId)){atlas.scrollLeft=drag.left+drag.x-ev.clientX;atlas.scrollTop=drag.top+drag.y-ev.clientY;}};
     atlas.onlostpointercapture=()=>{drag=null;atlas.classList.remove('is-panning');};
   }
-  window.knowledgeOntology=Object.freeze({render});
+  window.knowledgeOntology=Object.freeze({render,neighborhood,dotText});
 })();

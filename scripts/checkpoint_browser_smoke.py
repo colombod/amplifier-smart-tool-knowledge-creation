@@ -183,6 +183,7 @@ async def setup_graph(book: Book) -> dict:
     await expect(book.at("#graph svg [data-node-id]")).to_have_count(0)
     head = await accept(book, queued, "domain")
     head = await accept(book, head, "stage2_notes")
+    await expand(book.at("#working-atlas"))
     for title, hint in ((ACTIVITY, "temporal"), (UNKNOWN, "ambiguous")):
         item = node(head, title)
         assert item["kind"] == "entity-hint"
@@ -221,7 +222,8 @@ async def preview(book: Book, edition: int) -> dict:
     await expect(book.at("#checkpoint-model")).to_be_disabled()
     out = await book.click("#preview-ontology", "preview_ontology", {"text": source})
     assert out["example"] is False
-    await text(book.at("#ontology-output"), "Seed tin")
+    await book.at("#ontology-output").get_by_role("combobox", name="Inspect a graph element").select_option("tin")
+    await text(book.at("#ontology-output [data-ontology-inspector]"), "Seed tin")
     await expect(book.at("#checkpoint-model")).to_be_enabled()
     await book.at("#view-sketch").click()
     return out
@@ -271,6 +273,7 @@ async def review(book: Book, head: dict, pin: dict, past: dict, model: dict | No
 
 
 async def remap(book: Book, head: dict) -> dict:
+    await expand(book.at("#working-atlas"))
     selected = graph_item(book, node(head, "East"))
     await selected.press("Enter")
     await expect(selected).to_have_attribute("aria-pressed", "true")
@@ -341,6 +344,7 @@ async def inspect_pin(book: Book, head: dict, read: dict) -> None:
     await text(book.at("#checkpoint-reflection"), "Citrine-01", "aisle")
     await book.at("#checkpoint-show-model").click()
     model = book.at("#checkpoint-model-output")
+    await expand(model.locator(".whole-model"))
     await model.locator('[data-node-id="smudge"]').click()
     await text(model.locator("[data-ontology-inspector]"), "Unknown", "not supplied")
     await model.locator('[data-node-id="tin"]').click()
