@@ -216,7 +216,7 @@ async def mount(
     )
     await rpc.send({"method": "notifications/initialized"})
     catalog = {t["name"]: t for t in (await rpc.request("tools/list", {}))["tools"]}
-    assert set(catalog) == TOOLS | SOURCE_TOOLS | {"preview_ontology"} | PIN_TOOLS, list(catalog)
+    assert set(catalog) == TOOLS | SOURCE_TOOLS | {"preview_ontology", "project_rule"} | PIN_TOOLS, list(catalog)
     allowed = {name for name, tool in catalog.items() if tool["_meta"]["ui"]["visibility"] == ["app"]}
     assert allowed == catalog.keys() - {"open_interview"}
     uri = catalog["open_interview"]["_meta"]["ui"]["resourceUri"]

@@ -85,6 +85,8 @@ uv run --no-project scripts/browser_smoke.py --binary /absolute/path/to/knowledg
 uv run --no-project scripts/source_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
 uv run --no-project scripts/ontology_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
 uv run --no-project scripts/checkpoint_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
+uv run --no-project scripts/network_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --screenshots DIR
+uv run --no-project scripts/playground_browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --screenshots DIR
 ```
 
 The browser harness is development-only. It runs Chromium with an isolated MCP Apps host and real stdio calls. It does not register a server in Unified. To exercise the optional official SDK regression without changing the runtime dependencies, run `uv run --with mcp==2.3.0 pytest`.

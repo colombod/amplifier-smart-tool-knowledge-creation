@@ -17,4 +17,6 @@ Use `save_sample` followed by `save_mapping` to connect actual sample columns. A
 
 Pin a reviewed revision with `save_checkpoint` and a unique `name`. Supply `model` only when explicitly including that version. Use `read_checkpoint` and `reflect_checkpoint` to inspect the saved evidence without a provider. `compare_checkpoint` compares with another pin (`other_checkpoint_id`) or the current revision (with optional explicit `model`). Omission is not permission to use a previous preview. `fork_checkpoint` requires an explicit decision to create a new private notebook; it does not rewind the old one.
 
+Test one rule without a notebook: `printf '%s' '{"records":[],"rule":{"kind":"usage"}}' | knowledge-creation interview project_rule`. An empty network means the supplied evidence did not establish the relationship, not that the activity never occurred. For a custom relationship supply a `literal` rule with `field`, typed `equals`, `source`, `target` and `relation`. Inspect `sources` and `matches` for witness IDs and nonmatch reasons. The app performs these previews locally, including scratch edits, without saving or contacting the server.
+
 Validation or revision failures exit 1, malformed invocation or non-object CLI JSON exits 2. On conflict, read the current revision, compare, then deliberately resubmit. Unknown IDs have no listing or recovery search.

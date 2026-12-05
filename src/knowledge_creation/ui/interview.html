@@ -117,6 +117,16 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 .map-card .plot svg {max-width:700px;margin:auto}.plot-empty {max-width:36ch;margin:auto;padding-top:4rem}
 .map-card summary {font-size:.88rem}.inspect {padding:.6rem 1rem}.inspect select {margin-top:.3rem}
 #ontology-panel {min-width:0;padding:1rem}#ontology-output {margin:.65rem 0;min-width:0}
+#playground-panel {padding:1rem;min-width:0}
+#playground-panel h2,#playground-panel h3 {margin:.25rem 0}
+#playground-panel .play-basis {border-block:1px solid var(--line);padding:.55rem 0;margin:.65rem 0;color:var(--muted)}
+#playground-panel .play-blank {padding:1.5rem;border:1px dashed var(--line);border-radius:8px;background:var(--paper);text-align:center}
+#playground-panel .play-edit {border-block-start:1px solid var(--line);margin-top:.85rem;padding-top:.65rem}
+#playground-panel .play-result {margin:1rem 0 .5rem}
+#playground-panel [data-scratch-json],#playground-panel pre {font:.83rem/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#playground-panel .play-tools {display:flex;align-items:end;flex-wrap:wrap;gap:.65rem}
+#playground-panel .play-tools>label {margin:0;min-width:0}
+#playground-panel details {margin:.65rem 0}
 .landing-actions {display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
 .checkpoint-panel {margin:1rem 0}.checkpoint-panel details {margin:.55rem 0}
 .checkpoint-panel input:not([type=checkbox]),.checkpoint-panel select {max-width:44rem;display:block}
@@ -136,7 +146,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
   <div class="banner" id="error" role="alert" tabindex="-1" hidden><span id="error-message"></span><button type="button" id="refresh-state" hidden>Read latest and keep drafts</button></div>
   <p role="status" id="status"></p>
   <section id="landing" aria-labelledby="landing-title">
-    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">See your domain take shape as a graph. Start with a source or describe the work one question at a time.</p><div class="landing-actions"><button type="button" id="landing-source">Start from a source</button><button type="button" id="landing-ontology" disabled>Explore a synthetic SST ontology</button></div></div>
+    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">See your domain take shape as a graph. Start with a source or describe the work one question at a time.</p><div class="landing-actions"><button type="button" id="landing-source">Start from a source</button><button type="button" id="landing-ontology" disabled>Explore a synthetic SST ontology</button><button type="button" id="landing-playground">Try the synthetic rule playground</button></div></div>
     <p class="note helper" style="max-width:60rem;margin:0 0 1rem"><strong>Use a trusted personal host.</strong> Your MCP host may retain answers, samples and resume keys in its tool history.</p>
     <div id="incoming-summary" class="note" role="status" hidden></div>
     <div id="ontology-home"></div>
@@ -184,17 +194,49 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
     <details id="private-panel"><summary>Private interview ID and notebook controls</summary><div><label for="domain-id">Private interview ID</label><div class="row"><input id="domain-id" type="password" readonly autocomplete="off" spellcheck="false"><button type="button" id="reveal-id" aria-pressed="false">Show ID</button></div><p class="helper">Keep this ID somewhere private. Anyone with it and access to this tool's storage can open the notebook.</p><button type="button" id="leave">Return to start</button><div id="leave-warning" class="note" hidden><p>You have unsaved drafts. Leave without saving them?</p><div class="actions"><button id="stay" type="button">Keep editing</button><button type="button" id="discard-leave">Discard drafts and leave</button></div></div></div></details>
     <div class="workspace-grid">
       <section class="card map-card" aria-label="Graph workspace">
-        <div class="view-switch" role="group" aria-label="Graph view"><button type="button" id="view-sketch" aria-pressed="true">Interview graph</button><button type="button" id="view-ontology" aria-pressed="false">SST ontology</button></div>
+        <div class="view-switch" role="group" aria-label="Graph view"><button type="button" id="view-sketch" aria-pressed="true">Interview graph</button><button type="button" id="view-ontology" aria-pressed="false">SST ontology</button><button type="button" id="view-playground" aria-pressed="false">Rule playground</button></div>
         <div id="sketch-view"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title">Working sketch</h2><p class="helper" id="graph-help"></p></div>
           <div id="graph" class="plot"></div><details id="evidence-drawer" class="inspect"><summary>Inspect evidence</summary><div id="picker-wrap" hidden><label for="graph-picker">Inspect a node or link</label><select id="graph-picker"></select></div><div id="provenance" aria-live="polite"></div></details>
           <div id="diff"></div>
         </div>
         <div id="ontology-work"><section id="ontology-panel" aria-labelledby="ontology-title" hidden>
           <span class="eyebrow">SST / Read-only reference</span><h2 id="ontology-title" tabindex="-1">Ontology explorer</h2><p class="helper">A separate view of an authored Semantic Spacetime ontology. Nothing here assigns types to interview answers or changes your notebook.</p>
-          <div class="actions"><button type="button" id="ontology-example">Show synthetic example</button></div>
+          <div class="actions"><button type="button" id="ontology-example">Show synthetic example</button><button type="button" id="ontology-playground">Try a relationship rule</button></div>
           <div id="ontology-output" aria-live="polite"></div>
+          <button type="button" id="play-selected" hidden></button>
           <details id="ontology-import"><summary>Preview your bundle YAML or JSON</summary><label for="ontology-file">Choose a UTF-8 ontology file (64 KiB max)</label><input type="file" id="ontology-file" accept=".yaml,.yml,.json,text/yaml,application/json">
             <label for="ontology-text">Review or paste the ontology text</label><textarea id="ontology-text" rows="4" spellcheck="false"></textarea><p class="helper">Preview submits this text to your tool host, which may retain the call. It does not save an interview or run the bundle.</p><div class="actions"><button type="button" id="preview-ontology">Preview ontology</button></div>
+          </details>
+        </section></div>
+        <div id="playground-work"><section id="playground-panel" aria-labelledby="play-title" hidden>
+          <span class="eyebrow">Rule lab / Scratch only</span><h2 id="play-title" tabindex="-1">Rule playground</h2>
+          <p class="helper">Try a relationship and see which evidence supports it. Results are hypotheses, never saved facts.</p>
+          <div class="cols"><div><label for="play-source">Evidence source</label><select id="play-source"><option value="notebook">Current saved notebook</option><option value="demo">Built-in synthetic demo</option></select></div>
+          <div><label for="play-rule">Rule to test</label><select id="play-rule"><option value="usage">Episode used tool</option><option value="literal">Build a relationship</option><option value="origin">Core kind at version</option></select></div></div>
+          <p id="play-basis" class="play-basis helper"></p>
+          <button type="button" class="quiet" id="play-refresh" hidden>Read latest notebook revision</button>
+          <div id="play-literal" hidden>
+            <div class="cols"><div><label for="play-field">When this field</label><input id="play-field" maxlength="256" list="play-fields" autocomplete="off"></div>
+              <div><label for="play-equals">Equals this value</label><input id="play-equals" maxlength="1024" autocomplete="off"></div></div>
+            <div class="cols"><div><label for="play-type">Value type</label><select id="play-type"><option value="string">Text</option><option value="number">Number</option><option value="boolean">Boolean (true or false)</option><option value="null">Null</option></select></div>
+              <div><label for="play-source-field">Connect this field</label><input id="play-source-field" maxlength="256" list="play-fields" autocomplete="off"></div></div>
+            <div class="cols"><div><label for="play-relation">Relationship name</label><input id="play-relation" maxlength="256" autocomplete="off"></div>
+              <div><label for="play-target-field">To this field</label><input id="play-target-field" maxlength="256" list="play-fields" autocomplete="off"></div></div>
+            <datalist id="play-fields"></datalist>
+            <p class="helper">Use plain text, or a quoted JSON string for line breaks and leading quotes. Keep precision-sensitive identifiers as text.</p>
+          </div>
+          <p class="note" id="play-sentence"></p>
+          <div class="section-head play-result"><h3>Derived network</h3><span class="count" id="play-count" role="status"></span></div>
+          <div id="play-network"></div>
+          <section class="play-edit"><h3>Scratch evidence</h3><p class="helper">Add, edit or remove a row. Changes update the graph immediately. Switching sources or leaving the notebook clears the experiment.</p>
+            <div id="play-rows"></div><div class="play-tools"><label for="play-template">Start a row from<select id="play-template"><option value="blank">Blank fields</option><option value="started">Synthetic tool start</option><option value="returned">Synthetic tool return</option><option value="origin">Synthetic kind declaration</option></select></label><button type="button" id="play-add">Add scratch row</button></div>
+          </section>
+          <details id="play-reasons"><summary>Inspect evidence and nonmatches</summary><div id="play-reason-list"></div></details>
+          <details id="play-semantics"><summary>What these rules mean</summary>
+            <p class="helper">Build a relationship compares one named field with one typed literal, then connects two nonblank fields from the same row. A label is not evidence of an execution or an accepted classification.</p>
+            <p class="helper">Episode used tool needs a classified start with an explicit scoped call and episode. Its tool class must be known in that scope. A matching request can supply the class if the start omits it. Requests and returns do not establish success or contribution. tool_projection=false means not served here, not no usage.</p>
+            <p class="helper">Event fields in this exercise are normalized inputs, not raw events inferred from a name. Map the supporting evidence explicitly. A native event needs a separate evidential translation before it can stand for a Core event.</p>
+            <p class="helper">Core kind at version needs a kind.declared row with a name, version and native_event=false. True needs a separate evidential translation; missing or null stays unclassified. No rule interprets an arbitrary SST model, free text or executable expression.</p>
           </details>
         </section></div>
       </section>
@@ -223,6 +265,8 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
   </div>
 </main>
 <!-- ONTOLOGY_SCRIPT -->
+<!-- PLAYGROUND_ENGINE_SCRIPT -->
+<!-- PLAYGROUND_PANEL_SCRIPT -->
 <!-- WORKING_GRAPH_SCRIPT -->
 <!-- CHECKPOINT_PANEL_SCRIPT -->
 <script>
@@ -327,9 +371,9 @@ function newView(s, created) {
   checkpoints.reset(); window.workingGraph.reset('live'); resetOntology();
   launchClosed = true; state = s; clearDrafts(); decisionDrafts.clear(); $('source-work').append($('source-assistant'));
   $('resume-id').value = ''; $('private-panel').open = false; $('review-panel').open = false;
-  $('ontology-work').append($('ontology-panel')); switchGraph(false);
+  $('ontology-work').append($('ontology-panel')); $('playground-work').append($('playground-panel')); switchGraph('sketch');
   if (s.carried_model) {
-    window.knowledgeOntology.render($('ontology-output'),s.carried_model);
+    renderOntology(s.carried_model);
     previewInput = {carried:true};
   }
   $('domain-id').type = 'password'; $('reveal-id').textContent = 'Show ID'; $('reveal-id').setAttribute('aria-pressed','false');
@@ -365,7 +409,7 @@ async function save(name, args, onSuccess, message) {
     state = fresh; onSuccess(); error(''); render(); info(`${message} Revision ${state.revision}.`);
   },true);
 }
-$('refresh-state').onclick = () => run(async () => {
+$('play-refresh').onclick = $('refresh-state').onclick = () => run(async () => {
   const keep = activeKey && drafts.has(activeKey) ? activeKey : null;
   state = validated(await call('read_interview',{domain_id:state.domain_id}),state.domain_id);
   editing = keep || editing; blocked = false; error(''); render();
@@ -562,6 +606,7 @@ $('select-handoff').onclick = () => { $('handoff-json').focus(); $('handoff-json
 function render() {
   $('notebook-title').textContent=state.answers.domain || 'Untitled interview'; $('revision').textContent=`Revision ${state.revision}`; $('domain-id').value=state.domain_id;
   question(); review(); sample(); drawGraph(); diff(); sourceView(); checkpoints.render(); show('handoff-output',false); $('handoff-json').value='';
+  if (!$('playground-panel').hidden) playground.refresh(state);
 }
 // Launch notifications have no notebook ID. Only the opening pair can supply a draft.
 const resourceUri = 'ui://knowledge-creation/interview.html';
@@ -821,14 +866,29 @@ function sourceView() {
 sourceView();
 let ontologyRead=0, ontologyReading=false, previewInput=null;
 const ontologyLimit=64*1024;
-function switchGraph(ontology) {
-  show('sketch-view',!ontology);show('ontology-panel',ontology);
-  $('view-ontology').setAttribute('aria-pressed',String(ontology));$('view-sketch').setAttribute('aria-pressed',String(!ontology));
+const playground = window.playgroundPanel.mount($('playground-panel'));
+let selectedRelation=null;
+function selectRelation(edge) {
+  selectedRelation=edge || null;
+  const action=$('play-selected');action.hidden=!edge;
+  action.textContent=edge?`Test a rule named "${compact(edge.semantic_label,50)}"`:'';
+}
+function renderOntology(model) {
+  selectRelation(null);
+  const edges=new Map(model.edges.map(e=>[e.id,e]));
+  window.knowledgeOntology.render($('ontology-output'),model,id=>selectRelation(edges.get(id)));
+}
+function switchGraph(view) {
+  for (const [name,id] of [['sketch','sketch-view'],['ontology','ontology-panel'],['playground','playground-panel']]) {
+    show(id,view===name);$(`view-${name}`).setAttribute('aria-pressed',String(view===name));
+  }
+  if(view==='playground') playground.refresh(state);
 }
 function resetOntology() {
+  playground.reset();selectRelation(null);
   previewInput=null;
   ontologyRead++;ontologyReading=false;$('ontology-text').value='';$('ontology-file').value='';$('ontology-output').replaceChildren();
-  $('ontology-import').open=false;switchGraph(false);
+  $('ontology-import').open=false;switchGraph('sketch');
 }
 function previewOntology(example) {
   return run(async()=>{
@@ -837,20 +897,28 @@ function previewOntology(example) {
     if (!example && (ontologyReading || !text.trim() || utf8.encode(text).length>ontologyLimit)) throw new Error('Wait for the selected file or paste a nonempty YAML or JSON document of at most 64 KiB.');
     if (!window.knowledgeOntology?.render) throw new Error('The ontology renderer is missing from this app resource. Reopen the packaged tool.');
     const preview=await call('preview_ontology',example?{example:true}:{text});
-    const output=$('ontology-output');output.replaceChildren();
-    window.knowledgeOntology.render(output,preview);
+    renderOntology(preview);
     previewInput=example?{example:true}:{text};
     if (!blocked) error('');info(example?'Synthetic ontology example. No notebook data was used or changed.':'Ontology preview ready. No notebook data was changed.');
   });
 }
-$('view-sketch').onclick=()=>switchGraph(false);
-$('view-ontology').onclick=()=>{switchGraph(true);$('ontology-title').focus({preventScroll:true});};
-$('landing-ontology').onclick=()=>{$('ontology-home').append($('ontology-panel'));switchGraph(true);$('ontology-title').focus();void previewOntology(true);};
+$('view-sketch').onclick=()=>switchGraph('sketch');
+$('view-ontology').onclick=()=>{switchGraph('ontology');$('ontology-title').focus({preventScroll:true});};
+$('landing-ontology').onclick=()=>{$('ontology-home').append($('ontology-panel'));switchGraph('ontology');$('ontology-title').focus();void previewOntology(true);};
+function openPlayground() {
+  (state?$('playground-work'):$('ontology-home')).append($('playground-panel'));
+  switchGraph('playground');$('play-title').focus();
+}
+$('landing-playground').onclick=$('view-playground').onclick=$('ontology-playground').onclick=openPlayground;
+$('play-selected').onclick=()=>{
+  if (!selectedRelation) return;
+  openPlayground();playground.startNamedRule(selectedRelation.semantic_label);
+};
 $('landing-source').onclick=()=>{$('source-heading').focus();};
 $('ontology-example').onclick=()=>void previewOntology(true);
 $('preview-ontology').onclick=()=>void previewOntology(false);
 function invalidatePreview() {
-  previewInput=null; $('ontology-output').replaceChildren(); checkpoints.render();
+  previewInput=null;selectRelation(null);$('ontology-output').replaceChildren();checkpoints.render();
 }
 $('ontology-text').oninput=()=>{ontologyRead++;ontologyReading=false;$('ontology-file').value='';invalidatePreview();};
 $('ontology-file').onchange=async()=>{
@@ -880,7 +948,7 @@ const checkpoints = window.checkpointPanel.mount($('checkpoint-work'),{
 $('open-checkpoints').onclick=()=>$('checkpoint-heading').focus();
 async function connect() {
   if (!isEmbedded) throw new Error('Open this notebook from the Knowledge Creation MCP App launcher. No interview has been opened.');
-  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.3.0'},appCapabilities:{},protocolVersion:protocol});
+  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.4.0'},appCapabilities:{},protocolVersion:protocol});
   if (hello?.protocolVersion!==protocol) throw new Error('The host did not negotiate the supported MCP Apps protocol. Reopen with a compatible host.');
   canMessage = obj(hello.hostCapabilities?.message?.text);
   if (hello.hostContext?.toolInfo?.tool?.name && hello.hostContext.toolInfo.tool.name !== 'open_interview') launchClosed = true;

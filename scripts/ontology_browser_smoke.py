@@ -348,6 +348,15 @@ async def viewport(app: smoke.App, rpc: smoke.Stdio, home: Path, size: str, scre
     await expect(app.at("#sketch-view")).to_be_hidden()
     assert app.calls.empty(), "Switching graph views should not call any tool"
     await pasted_model(app, size, screenshots)
+    # Trying the selected artifact label must not execute the artifact or reuse its grounding.
+    label = await app.at("#ontology-output [data-ontology-inspector] strong").first.text_content()
+    await app.at("#play-selected").click()
+    await expect(app.at("#play-rule")).to_have_value("literal")
+    await expect(app.at("#play-relation")).to_have_value(label)
+    await expect(app.at("#play-field")).to_have_value("")
+    await expect(app.at("#play-network [data-edge-id]")).to_have_count(0)
+    await expect(app.at("#play-sentence")).to_contain_text("Only the relationship name was copied")
+    await app.at("#view-ontology").click()
     await model_boundary(app)
     await derived_contract(app)
     await app.at("#view-sketch").click()

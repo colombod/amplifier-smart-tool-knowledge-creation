@@ -65,6 +65,12 @@ After review, explicitly export the eight-field note. In the Knowledge Designer 
 
 **Already have an SST model?** Open the ontology preview and supply the bundle's `sst-model.yaml` content, or try the separately labeled synthetic example without a notebook. Inspect node types, relationship direction and reported grounding. This is a read-only view of supplied classifications, not validation, approval or an import into your answers.
 
+**Want to test a rule?** Open **Rule playground** in the notebook, or **Try the synthetic rule playground** from the start screen. Choose **Build a relationship** to connect two fields when a third equals a value. The preview uses saved answers and the current mapped sample, not pending proposals. Inspect a link for its rule and witnesses, or open **Inspect evidence and nonmatches** to see what was missing.
+
+You can also select a relationship in **SST ontology** and test a rule with that name. Only the name is copied. You supply the matching condition and fields; the artifact is not executed.
+
+In the synthetic demo, the request and return do not prove the episode used the tool. Add the suggested `tool.started` scratch row, select the new link and inspect the four witnesses. Remove that row and the link disappears. This is a local experiment: it never edits the notebook, a pin or the export. It does not run arbitrary SST models.
+
 **Pin a point in the interview.** Choose **Pin or review**, name the checkpoint and pin the saved revision. If a model is previewed, choose **Include** or **Exclude** before saving. The history shows the revision you reviewed, the server's UTC capture time and whether the model was included. Unsubmitted edits aren't pinned.
 
 Open a checkpoint to inspect its answers, graph, sample rows and source decisions as they were then. **Reflect** reads only that evidence, without a provider. **Compare** shows what was added, removed or changed against another pin or the current notebook. SST comparisons require a model on both sides; check the box to compare against a current preview. A changed definition or mapped row does not establish that an activity ran.

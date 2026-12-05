@@ -30,6 +30,8 @@ knowledge-creation manifest
 
 `knowledge-creation interview --schemas` prints all input schemas. `knowledge-creation interview OPERATION` reads one argument object on stdin (empty input means `{}`) and prints the returned JSON. Source inspection and review operations are described in the [library reference](01-library.md#source-assistant). Do not put private keys or answers in command arguments.
 
+For a headless rule preview, pipe the [rule and records](01-library.md#rule-playground) into `knowledge-creation interview project_rule`. Its output is JSON and it does not open an interview.
+
 ## MCP stdio
 
 `knowledge-creation-mcp` takes no arguments and serves the same operations. Only `open_interview` is model-visible. It reads and writes newline-delimited MCP JSON-RPC on stdio; it does not listen on a network port. Use the interactive App in a compatible MCP host, not the CLI terminal, for the visual interview.
