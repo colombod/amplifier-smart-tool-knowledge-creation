@@ -11,6 +11,15 @@ platforms:
   - linux
   - macos
   - windows
+requires:
+  - name: MCP Apps host
+    purpose: Display and interact with the visual interview (not needed for CLI or library use)
+    install: https://modelcontextprotocol.io/extensions/apps/overview
+    optional: true
+  - name: Knowledge Designer starter
+    purpose: Run the agent-backed domain-discovery recipe after explicitly exporting a handoff
+    install: https://github.com/colombod/amplifier-bundle-knowledge-designer
+    optional: true
 ---
 
 Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
@@ -21,6 +30,8 @@ wrapper over it, so anything you can do from the shell you can also do from Pyth
 ## When to reach for it
 
 - Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
+
+For people, call the model-visible `open_interview` on the `knowledge-creation-mcp` stdio server. In an MCP Apps host the expert can answer, revise and map records directly in the private interview view. Do not collect their answers or resume key in chat. The other MCP tools are app-visible only. For automation use the library or the CLI `interview` capability.
 
 ## Before writing code
 

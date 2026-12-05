@@ -37,6 +37,26 @@ To uninstall:
 uv tool uninstall knowledge-creation
 ```
 
+## Run the visual interview
+
+Configure a trusted local MCP Apps host with the installed `knowledge-creation-mcp` executable, no arguments, and stdio transport. For isolated registrations set `KNOWLEDGE_CREATION_HOME` to a dedicated, absolute, owner-only directory in the **server environment**. The host must be able to execute the binary and display MCP Apps.
+
+```json
+{"command":"knowledge-creation-mcp","args":[]}
+```
+
+Open `open_interview` with `{}`. **Start an interview** in the app, or resume with a private key. Save each answer and inspect the working graph alongside it. Review any saved answer to edit it. In the sample panel, paste records like the synthetic table below, save, then select `packet` as source, `shelf` as target and `stored on` as the label. Click a value or connection to see its source. Change the target to `tray` and inspect what changed.
+
+```csv
+packet,shelf,tray
+Pea,A,Blue
+Bean,A,Green
+```
+
+After review, explicitly export the eight-field note. In the Knowledge Designer starter ask to run `@knowledge-designer:recipes/domain-discovery.yaml` with the JSON object as `handoff_note` and `output_dir` set to `discovery`. This is the bundle's agent-backed step, not an action performed by the app. The app neither classifies nor publishes models.
+
+**Storage:** The 32-character resume key grants access to that interview on the same server. Keep it private. On Unix the default store is `$XDG_DATA_HOME/knowledge-creation` or `~/.local/share/knowledge-creation`; on Windows it is under `%LOCALAPPDATA%`. One SQLite file per domain, no searchable domain list. Use a separate private directory per trusted user or workspace. Server data is local, not encrypted. **Use a trusted personal MCP host.** The host sees the resume key and submitted data; Unified can retain app-call arguments and results in shared Smart Tools operation history. App visibility is not an access-control boundary against another user of that host. Do not enter sensitive material on a shared installation. To retire an interview, its owner can remove its corresponding database while the server is stopped. Browser and MCP arguments never select a path.
+
 ## Interface
 
 ```bash

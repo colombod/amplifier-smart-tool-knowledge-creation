@@ -13,6 +13,12 @@ DISTRIBUTION = "knowledge-creation"
 # Every capability added to the library gets a row here, naming the capability's own skill:
 # the Markdown beside its code, at `capabilities/<name>/SKILL.md`.
 CAPABILITIES = (
+    Capability(
+        "interview",
+        "Conduct, revise and export a private domain interview.",
+        model_backed=False,
+        skill="capabilities/interview/SKILL.md",
+    ),
     Capability("manifest", "Print the tool's manifest as JSON.", model_backed=False, skill="core/manifest.md"),
 )
 

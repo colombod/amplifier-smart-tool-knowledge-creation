@@ -7,6 +7,20 @@ from knowledge_creation.core import skill as skill_module
 from knowledge_creation.schemas import Manifest
 
 
+def interview(operation: str, arguments: dict) -> dict:
+    """Create, read, revise or export a private domain. The returned object is a new snapshot."""
+    from knowledge_creation.capabilities.interview import store
+
+    return store.interview(operation, arguments)
+
+
+def interview_schemas() -> dict[str, dict]:
+    """Return the strict JSON input schemas for deterministic interview operations, without opening storage."""
+    from knowledge_creation.capabilities.interview import inputs
+
+    return inputs.schemas()
+
+
 def load_manifest() -> Manifest:
     """The tool's manifest as structured data, read from the SMART_TOOL.md shipped inside the package."""
     return manifest.load_manifest()

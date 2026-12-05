@@ -76,6 +76,16 @@ Run tests:
 uv run pytest
 ```
 
+#### Installed app verification
+
+Build with `uv build --wheel` and install that wheel into an empty environment. Verify the resource and interaction loop against its installed server, not the source checkout:
+
+```bash
+uv run --no-project scripts/browser_smoke.py --binary /absolute/path/to/knowledge-creation-mcp --chromium /absolute/path/to/chrome
+```
+
+The browser harness is development-only. It runs Chromium with an isolated MCP Apps host and real stdio calls. It does not register a server in Unified. To exercise the optional official SDK regression without changing the runtime dependencies, run `uv run --with mcp==2.3.0 pytest`.
+
 #### References
 
 `reference/` holds gitignored clones of the repositories worth reading while developing this tool. `uv run setup-for-dev.py` clones any that are missing.

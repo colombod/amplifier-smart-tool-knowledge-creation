@@ -61,6 +61,30 @@ The skill carries it so a caller that can run the tool but not read its files st
 def repository_url() -> str | None
 ```
 
+## Interview
+
+```python
+from knowledge_creation import lib
+
+view = lib.interview("create_interview", {})
+view = lib.interview(
+    "save_answer",
+    {"domain_id": view["domain_id"], "expected_revision": view["revision"], "key": "domain", "value": "Seed exchange"},
+)
+schemas = lib.interview_schemas()
+```
+
+Use `lib.interview(operation, arguments)` for the six operations below. `lib.interview_schemas()` returns their exact input schemas without creating state. Invalid data raises `KnowledgeCreationError`.
+
+- `create_interview {}` returns a new private resume key (`domain_id`), revision 0, and the first question.
+- `read_interview {domain_id}` returns the saved revision, answers, current question, sample, mapping, working graph and latest graph diff. No domain list is exposed.
+- `save_answer {domain_id, expected_revision, key, value}` saves the current question or revises an answered one. `domain` and `intent` use strings. `scope_in`, `scope_out`, `focal_points` and `principles` use lists of strings. `stage2_notes` collects `{entity,type_hint,evidence}` and `relationships` collects `{from,to,hint}`. Empty strings or lists record explicit gaps.
+- `save_sample {domain_id, expected_revision, text, format}` parses CSV, TSV or a JSON array of flat records. Limit: 16 KiB, 30 records, 12 columns, 256 characters per cell. Quote large or precision-sensitive numeric identifiers as strings to preserve their exact value. Replacing the sample clears its mapping.
+- `save_mapping {domain_id, expected_revision, source, target, label}` chooses two different columns and a free relationship label. Only their actual values become sample nodes and edges. Sources refer to the current sample; row 1 is the first data row. The graph is not an SST classification.
+- `export_handoff {domain_id}` returns `handoff_note`, `recipe_path`, `output_dir` and `revision`. `handoff_note` contains exactly the eight interview fields, never raw samples. Copy it to the Knowledge Designer starter to explicitly request artifact production.
+
+A successful save returns a fresh view. A stale write is rejected without modifying the saved revision. There is a latest diff, not a historical undo log. The server owns the private data directory; callers cannot supply paths.
+
 ## Adding a capability
 
 A capability's code goes in `knowledge_creation/capabilities/<name>/`, with its prompts, templates, and its own `SKILL.md` beside it, named on its row in `core/skill.py` `CAPABILITIES`, and `lib.py` gets a facade function that imports it and is the only caller of it.

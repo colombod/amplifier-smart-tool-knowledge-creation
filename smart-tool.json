@@ -1,5 +1,5 @@
 {
   "manifest": "src/knowledge_creation/SMART_TOOL.md",
   "cli_argv": ["knowledge-creation"],
-  "deterministic_smoke": ["manifest"]
+  "deterministic_smoke": ["interview", "--schemas"]
 }

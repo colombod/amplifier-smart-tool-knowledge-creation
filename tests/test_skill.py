@@ -1,6 +1,6 @@
+import click
+from click.testing import CliRunner
 import pytest
-import typer
-from typer.testing import CliRunner
 
 from knowledge_creation import lib
 from knowledge_creation.cli import app
@@ -155,17 +155,17 @@ def test_every_command_answers_short_help_with_the_terse_summary() -> None:
 
 
 def test_the_cli_exposes_exactly_the_capabilities_the_skill_lists() -> None:
-    commands = typer.main.get_group(app).commands
+    commands = app.commands
 
     assert set(commands) == {capability.name for capability in CAPABILITIES}
 
 
 def test_every_capability_skill_documents_every_argument_the_cli_takes() -> None:
-    commands = typer.main.get_group(app).commands
+    commands = app.commands
 
     for capability in CAPABILITIES:
         document = lib.skill(capability.name)
-        for parameter in commands[capability.name].get_params(typer.Context(commands[capability.name])):
+        for parameter in commands[capability.name].get_params(click.Context(commands[capability.name])):
             names = [name for name in parameter.opts if name.startswith("-")]
             if not names:
                 assert parameter.name is not None

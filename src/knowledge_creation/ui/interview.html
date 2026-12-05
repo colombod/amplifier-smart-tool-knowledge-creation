@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Interview notebook | Knowledge Creation</title>
+<style>
+:root {
+  color-scheme:light; --paper:#f7f7f1; --card:#fffef9; --ink:#202f2b; --muted:#51645b;
+  --line:#c8d1c7; --accent:#166146; --on-accent:#fff; --tint:#e8f2e9; --dot:#c4d1c3;
+  --signal:#825017; --soft:#f7eedc; --error:#872e20; --error-bg:#fff0e9; --focus:#366bbc;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace; --serif:Georgia,'Times New Roman',serif;
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:15px; line-height:1.48;
+}
+:root[data-theme=dark] {
+  color-scheme:dark; --paper:#18201d; --card:#202b26; --ink:#edf1e8; --muted:#b4c3b8;
+  --line:#46594d; --accent:#9edab4; --on-accent:#12281b; --tint:#293c30; --dot:#405548;
+  --signal:#e4be89; --soft:#403525; --error:#ffb39f; --error-bg:#402923; --focus:#a5cbff;
+}
+* {box-sizing:border-box} [hidden] {display:none!important}
+body {margin:0; background:var(--paper); color:var(--ink); overflow-wrap:anywhere}
+button,input,select,textarea {font:inherit;color:inherit}
+button,summary,select {cursor:pointer}
+button {border:1px solid var(--line); border-radius:6px; background:var(--card); font-weight:620; padding:.56rem .95rem; line-height:1.25; min-height:38px}
+button:hover:not(:disabled),summary:hover {color:var(--accent);border-color:var(--accent)}
+button.primary {background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.primary:hover:not(:disabled) {color:var(--on-accent);filter:brightness(1.12)}
+button.quiet {border-color:transparent;background:transparent;color:var(--accent);padding-inline:.45rem}
+button:disabled {cursor:not-allowed;opacity:.55}
+:focus-visible {outline:3px solid var(--focus);outline-offset:3px}
+input,select,textarea {width:100%;min-width:0;border:1px solid var(--line);border-radius:5px;background:var(--card);padding:.58rem .66rem;line-height:1.4}
+textarea {display:block;resize:vertical;min-height:5.5rem}
+label {display:block;color:var(--ink);font-weight:600;font-size:.89rem;margin:.65rem 0 .3rem}
+input[type=password],code,.mono {font-family:var(--mono)}
+main {max-width:1280px;margin:auto;padding:0 clamp(14px,3vw,40px) 2.5rem}
+.topbar,.row,.section-head,.actions {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.topbar {justify-content:space-between;padding:1.05rem 0;border-bottom:1px solid var(--line)}
+.brand {display:flex;align-items:center;gap:.65rem;font-size:.95rem;font-weight:700;letter-spacing:-.02em}
+.mark {color:var(--accent);width:31px;height:31px;flex:none}
+.badge,.eyebrow,.folio,.count {font:600 .71rem/1.5 var(--mono);letter-spacing:.075em;text-transform:uppercase}
+.badge,.count {border:1px solid var(--line);border-radius:99px;padding:.2rem .6rem;letter-spacing:.035em}
+.badge {color:var(--muted)} .badge.ready {color:var(--accent);background:var(--tint);border-color:transparent}
+.eyebrow,.folio {display:block;color:var(--accent)} .folio {color:var(--muted)}
+h1,h2,h3,h4,p {margin:0}
+h1,h2 {font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-height:1.15}
+h1 {font-size:clamp(2.15rem,5vw,3.7rem)} h2 {font-size:clamp(1.5rem,2.8vw,2.06rem)}
+h3 {font-size:1.08rem;line-height:1.35;letter-spacing:-.015em}
+.sub,.helper,small {color:var(--muted)} .helper,small {font-size:.86rem} .sub {max-width:60ch;margin-top:.5rem}
+.intro {margin:clamp(2rem,7vh,5rem) 0 1.65rem;max-width:54rem} .intro h1 {margin:.55rem 0 .65rem}
+.entry-grid {display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:60rem}
+.card,.entry {background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:0}
+.entry,.card-body {padding:clamp(1rem,2.8vw,1.65rem)}
+.entry {display:flex;flex-direction:column;align-items:flex-start;gap:.6rem}
+.entry:first-child {border-top:3px solid var(--accent)} .entry h2 {font-size:1.58rem} .entry label {margin:0}
+.entry button {margin-top:auto} .entry p {margin-bottom:.5rem}
+.banner {margin:.9rem 0;padding:.8rem 1rem;background:var(--error-bg);border:1px solid var(--error);border-radius:6px;color:var(--error)}
+.banner button {display:block;margin-top:.5rem} #status:not(:empty) {margin:.75rem 0;color:var(--accent);font-size:.9rem}
+.notebook-head {display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.5rem 0 1.2rem}
+.notebook-head h1 {font-size:clamp(1.85rem,4.2vw,2.85rem);margin-top:.3rem}
+.workspace-grid,.extras {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1rem;align-items:start}
+.extras {margin-top:1rem;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.section-head {justify-content:space-between;gap:.4rem;align-items:baseline;margin-bottom:.65rem}
+.question {border-top:3px solid var(--accent)} .progress {display:flex;gap:4px;margin:1.1rem 0}
+.progress span {height:3px;flex:1;background:var(--line)} .progress .filled {background:var(--accent)}
+#question-prompt {font-size:clamp(1.35rem,2.7vw,1.85rem);white-space:pre-line} #question-help {margin-top:.65rem}
+.actions {margin-top:.9rem} .review {border-top:1px solid var(--line);padding:.8rem clamp(1rem,2.8vw,1.65rem)}
+summary {font-weight:650} summary small {font-weight:400}
+.review-item {padding:.8rem 0;border-top:1px solid var(--line);margin:.65rem 0 0}.review-item h3 {font-size:.96rem}
+.readable {white-space:pre-wrap;max-height:12rem;overflow:auto;font-size:.9rem}
+.note {background:var(--tint);border-left:3px solid var(--accent);padding:.65rem .8rem;margin-top:.8rem;border-radius:3px}
+.note p+p {margin-top:.4rem} fieldset {margin:.8rem 0;padding:.5rem .75rem .75rem;border:1px solid var(--line);border-radius:6px;min-width:0}
+legend {font:600 .74rem var(--mono);color:var(--muted);padding:0 .25rem}
+.cols {display:grid;grid-template-columns:1fr 1fr;gap:.65rem}.cols>* {min-width:0} .hint-remove {margin-top:.45rem}
+.graph-head {padding:1rem 1.1rem .75rem} .graph-head h2 {margin:.3rem 0}
+.plot {background-color:var(--paper);background-image:radial-gradient(var(--dot) .85px,transparent 1px);background-size:14px 14px;border-block:1px solid var(--line);max-height:410px;overflow:auto}
+.plot svg {display:block;width:100%;min-width:270px;height:auto}
+.plot-empty {margin:0;min-height:8rem;padding:2.5rem 1rem;text-align:center;color:var(--muted)}
+.plot g[role=button] {cursor:pointer;outline:none} .plot .node-box {fill:var(--card);stroke:var(--muted);stroke-width:1.35}
+.plot .node-label,.plot .edge-label {font:600 12px system-ui;fill:var(--ink);pointer-events:none}
+.plot .edge-line {stroke:var(--muted);fill:none;stroke-width:1.6}.plot .edge-hit {stroke:transparent;stroke-width:22;fill:none;pointer-events:stroke}
+.plot .edge-chip {fill:var(--paper);stroke:var(--line)}.plot .edge-label {font:11px system-ui}
+.plot g[aria-pressed=true]>.node-box,.plot g:focus>.node-box,.plot g:hover>.node-box,
+.plot g[aria-pressed=true]>.edge-chip,.plot g:focus>.edge-chip,.plot g:hover>.edge-chip {stroke:var(--accent);fill:var(--tint);stroke-width:2.5}
+.plot g[aria-pressed=true]>.edge-line,.plot g:focus>.edge-line,.plot g:hover>.edge-line {stroke:var(--accent);stroke-width:3}
+.inspect {padding:.75rem 1.1rem 1.05rem}.inspect label {margin-top:0}.inspect h3 {margin:.7rem 0 .3rem}
+#provenance ul,#diff ul {padding-left:1.15rem;margin:.3rem 0}.sources {max-height:13rem;overflow:auto}
+#diff {border-top:1px solid var(--line);padding:.8rem 1.1rem;font-size:.89rem}#diff .groups {margin-top:.55rem;max-height:13rem;overflow:auto}
+#private-panel {margin:0 0 1rem;font-size:.89rem}#private-panel>div {max-width:42rem;padding:.5rem 0}
+#private-panel .row input {flex:1 1 14rem}#private-panel .helper {margin:.45rem 0}
+.data-section {margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--line)}
+.table-scroll {overflow:auto;max-height:14rem;margin:.65rem 0;border:1px solid var(--line);border-radius:5px}
+table {font-size:.85rem;border-collapse:collapse;width:100%;text-align:left}
+caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--paper)}th,td {padding:.38rem .6rem;border-bottom:1px solid var(--line);max-width:20rem;vertical-align:top}th {color:var(--muted);background:var(--paper)}
+#handoff-panel {border-top:3px solid var(--signal)} #handoff-panel .eyebrow {color:var(--signal)}
+#handoff-json,#sample-text {font: .85rem/1.48 var(--mono)} #handoff-json {min-height:13rem}
+@media(max-width:760px){.workspace-grid,.extras {grid-template-columns:1fr}.plot {max-height:340px}}
+@media(max-width:510px){.entry-grid,.cols {grid-template-columns:1fr}.entry-grid {gap:.7rem}.notebook-head {gap:.55rem}.topbar {padding:.7rem 0}.intro {margin:1.65rem 0 1rem}}
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand"><svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" stroke="currentColor"/><path d="m8 21 6-12 10 6-7 9-9-3" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="8" cy="21" r="2.4"/><circle cx="14" cy="9" r="2.4"/><circle cx="24" cy="15" r="2.4"/><circle cx="17" cy="24" r="2.4"/></g></svg> Knowledge Creation</div>
+    <span class="badge" id="connection">Connecting</span>
+  </header>
+  <div class="banner" id="error" role="alert" tabindex="-1" hidden><span id="error-message"></span><button type="button" id="refresh-state" hidden>Read latest and keep drafts</button></div>
+  <p role="status" id="status"></p>
+  <section id="landing" aria-labelledby="landing-title">
+    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">Describe the work in your own words. See how each answer and sample record contributes to a working sketch.</p></div>
+    <p class="note helper" style="max-width:60rem;margin:0 0 1rem"><strong>Use a trusted personal host.</strong> Your MCP host may retain answers, samples and resume keys in its tool history.</p>
+    <div class="entry-grid">
+      <section class="entry"><span class="folio">01 / Begin</span><h2>New interview</h2><p class="helper">Start with one question. You'll receive a private ID so you can return and revise your answers.</p><button type="button" class="primary" id="create-interview" disabled>Create interview</button></section>
+      <section class="entry"><span class="folio">02 / Return</span><h2>Resume a notebook</h2><label for="resume-id">Private interview ID</label><input id="resume-id" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"><button type="button" id="resume-interview" disabled>Resume interview</button></section>
+    </div>
+  </section>
+  <div id="notebook" hidden>
+    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><span class="count" id="revision"></span></header>
+    <details id="private-panel"><summary>Private interview ID and notebook controls</summary><div><label for="domain-id">Private interview ID</label><div class="row"><input id="domain-id" type="password" readonly autocomplete="off" spellcheck="false"><button type="button" id="reveal-id" aria-pressed="false">Show ID</button></div><p class="helper">Keep this ID somewhere private. Anyone with it and access to this tool's storage can open the notebook.</p><button type="button" id="leave">Return to start</button><div id="leave-warning" class="note" hidden><p>You have unsaved drafts. Leave without saving them?</p><div class="actions"><button id="stay" type="button">Keep editing</button><button type="button" id="discard-leave">Discard drafts and leave</button></div></div></div></details>
+    <div class="workspace-grid">
+      <section class="card question" aria-labelledby="question-prompt">
+        <div class="card-body"><div class="section-head"><span class="eyebrow" id="stage"></span><span class="folio" id="progress-text"></span></div><div id="progress" class="progress" aria-hidden="true"></div>
+          <h2 id="question-prompt" tabindex="-1"></h2><p class="helper" id="question-help"></p><div id="editor"></div>
+          <div class="actions"><button type="button" class="primary" id="save-answer">Save answer</button><button type="button" class="quiet" id="return-question" hidden>Back to interview</button></div>
+        </div>
+        <details class="review" id="review-panel"><summary>Review saved answers <small id="review-count"></small></summary><div id="review"></div></details>
+      </section>
+      <section class="card" aria-labelledby="graph-title"><div class="graph-head"><div class="section-head"><span class="eyebrow">Evidence / Working view</span><span class="folio" id="graph-count"></span></div><h2 id="graph-title">Working sketch</h2><p class="helper" id="graph-help"></p></div>
+        <div id="graph" class="plot"></div><div class="inspect"><div id="picker-wrap" hidden><label for="graph-picker">Inspect a node or link</label><select id="graph-picker"></select></div><div id="provenance" aria-live="polite"></div></div>
+        <div id="diff"></div>
+      </section>
+    </div>
+    <div class="extras">
+      <section class="card card-body" id="sample-panel" aria-labelledby="sample-heading"><span class="eyebrow">Source material / Optional</span><h2 id="sample-heading">Sample records</h2><p class="sub">Paste a small table with column headers, or a JSON array of records. Use only data you intend to save in this notebook.</p>
+        <div class="cols"><div><label for="sample-format">Format</label><select id="sample-format"><option value="csv">CSV (comma-separated)</option><option value="tsv">TSV (tab-separated)</option><option value="json">JSON records</option></select></div></div>
+        <label for="sample-text">Sample text</label><textarea id="sample-text" rows="4" spellcheck="false" aria-describedby="sample-help"></textarea><p class="helper" id="sample-help">Up to 16 KiB and 30 data rows. Saving a replacement clears the previous mapping.</p><div class="actions"><button type="button" id="save-sample">Save sample</button><button type="button" id="synthetic-sample" class="quiet">Try a synthetic sample</button></div>
+        <div id="sample-preview"></div><div id="mapping-panel" class="data-section" hidden><h3>Map a connection</h3><p class="helper">Choose which columns supply the two ends and give their connection a label.</p><div class="cols"><div><label for="mapping-source">Source column</label><select id="mapping-source"></select></div><div><label for="mapping-target">Target column</label><select id="mapping-target"></select></div></div>
+          <label for="mapping-label">Relationship label</label><input id="mapping-label" autocomplete="off" maxlength="256"><div id="mapping-preview"></div><div class="actions"><button type="button" id="save-mapping">Save mapping</button></div>
+        </div>
+      </section>
+      <section class="card card-body" id="handoff-panel" aria-labelledby="handoff-heading"><span class="eyebrow">Handoff / Human step</span><h2 id="handoff-heading">Discovery handoff</h2><p class="sub">Export the eight saved interview fields for the Knowledge Designer starter. Gaps stay empty. Samples and private IDs are not included.</p><div class="actions"><button type="button" id="export-handoff">Export handoff JSON</button></div>
+        <div id="handoff-output" class="data-section" hidden><p class="helper" id="export-version"></p><label for="handoff-json">Handoff note (JSON)</label><textarea id="handoff-json" readonly spellcheck="false" rows="9"></textarea><div class="actions"><button type="button" id="select-handoff">Select JSON</button></div><p class="helper note">Copy the note into the starter as <code>handoff_note</code>. Choose whether to run <code id="recipe-path"></code> with output directory <code id="output-dir"></code>. Nothing has been run or published.</p></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+function option(value, label) { return new Option(label, value); }
+function fieldLabel(id, text) { const l = el('label', text); l.htmlFor = id; return l; }
+function button(text, fn, cls) { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; }
+function show(id, visible) { $(id).hidden = !visible; }
+function info(text) { $('status').textContent = text; }
+function error(message, canRefresh = false) {
+  $('error-message').textContent = message;
+  show('error', Boolean(message)); show('refresh-state', canRefresh);
+  if (message) { info(''); $('error').focus(); }
+}
+const isEmbedded = window.parent !== window;
+const protocol = '2026-01-26';
+let hostOrigin = null, serial = 0, connected = false, busy = false, blocked = false;
+const pending = new Map();
+function post(body) {
+  // The first packet contains no private data. A sandboxed host can have an opaque origin.
+  window.parent.postMessage({jsonrpc:'2.0', ...body}, hostOrigin && hostOrigin !== 'null' ? hostOrigin : '*');
+}
+function rpc(method, params) {
+  const id = ++serial;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(method === 'ui/initialize' ? 'The host did not respond. Reopen the app from its launcher.' : 'No completion received. Check Smart Tools activity and read the latest revision before retrying.'));
+    }, method === 'ui/initialize' ? 15000 : 320000);
+    pending.set(id, {resolve, reject, timer, method});
+    post({id, method, params});
+  });
+}
+function unwrap(result) {
+  if (result?.isError) throw new Error(result.content?.filter(v => v.type === 'text').map(v => v.text).join(' ') || result.structuredContent?.message || 'The tool reported an error.');
+  if (!obj(result?.structuredContent)) throw new Error('The tool returned no structured result. Read the latest state before retrying.');
+  return result.structuredContent;
+}
+function theme(context) { if (['light','dark'].includes(context?.theme)) document.documentElement.dataset.theme = context.theme; }
+window.addEventListener('message', event => {
+  if (!isEmbedded || event.source !== window.parent || (hostOrigin !== null && event.origin !== hostOrigin)) return;
+  const m = event.data;
+  if (!obj(m) || m.jsonrpc !== '2.0') return;
+  if (typeof m.method === 'string') {
+    if (!connected) return;
+    if (!('id' in m)) {
+      if (m.method === 'ui/notifications/host-context-changed') theme(m.params);
+      // Launch results cannot open or replace a notebook; only an explicit create/resume can.
+      if (m.method === 'ui/notifications/tool-result' && !state && m.params?.isError) {
+        try { unwrap(m.params); } catch (e) { error(e.message); }
+      }
+    } else if (m.method === 'ping' || m.method === 'ui/resource-teardown') post({id:m.id, result:{}});
+    else post({id:m.id,error:{code:-32601,message:'Method not supported.'}});
+    return;
+  }
+  const req = pending.get(m.id);
+  if (!req || (!('result' in m) && !obj(m.error))) return;
+  if (req.method === 'ui/initialize' && !m.error) hostOrigin = event.origin;
+  pending.delete(m.id); clearTimeout(req.timer);
+  if (m.error) req.reject(new Error(m.error.message || 'The host rejected this request.'));
+  else req.resolve(m.result);
+});
+const call = async (name, args) => unwrap(await rpc('tools/call', {name, arguments:args}));
+const slots = {
+  domain:['Domain','text'], intent:['Intent','text'], scope_in:['In scope','lines'], scope_out:['Out of scope','lines'],
+  focal_points:['Focal points','lines'], principles:['Principles','lines'], stage2_notes:['Possible types','types'], relationships:['Possible relationships','links']
+};
+let state = null, editing = null, activeKey = null, selected = null, serialField = 0;
+const drafts = new Map();
+let sampleDraft = null, mapDraft = null;
+function lockControls() {
+  $('create-interview').disabled = $('resume-interview').disabled = !connected || busy;
+  $('landing').inert = busy; $('notebook').inert = busy; $('refresh-state').disabled = busy;
+  for (const id of ['save-answer','save-sample','save-mapping']) $(id).disabled = busy || blocked;
+}
+async function run(fn, isSave = false) {
+  if (!connected || busy || (blocked && isSave)) return;
+  busy = true; lockControls();
+  try { await fn(); }
+  catch (e) {
+    const text = e.message || 'The operation failed.';
+    if (isSave && /conflict|stale|revision.+chang|no completion|before retrying|interrupted|no structured result|unexpected interview state/i.test(text)) blocked = true;
+    error(text + (blocked ? ' Your drafts are still here.' : ''), Boolean(state && blocked));
+  } finally { busy = false; lockControls(); }
+}
+function validated(s, expectedId) {
+  if (!obj(s) || typeof s.domain_id !== 'string' || (expectedId && s.domain_id !== expectedId) || !Number.isSafeInteger(s.revision) || s.revision < 0 || !obj(s.answers) || !obj(s.graph) || !Array.isArray(s.graph.nodes) || !Array.isArray(s.graph.edges) || !obj(s.diff) || !['added','changed','removed'].every(k => Array.isArray(s.diff[k])) || !(s.question === null || (obj(s.question) && Object.hasOwn(slots,s.question.key) && s.question.kind === slots[s.question.key][1] && typeof s.question.prompt === 'string'))) {
+    throw new Error('Unexpected interview state. Read the latest state before retrying.');
+  }
+  return s;
+}
+function clearDrafts() { drafts.clear(); sampleDraft = null; mapDraft = null; editing = null; selected = null; blocked = false; }
+function newView(s, created) {
+  state = s; clearDrafts(); $('resume-id').value = ''; $('private-panel').open = created; $('review-panel').open = false;
+  $('domain-id').type = 'password'; $('reveal-id').textContent = 'Show ID'; $('reveal-id').setAttribute('aria-pressed','false');
+  error(''); show('landing',false); show('notebook',true); show('leave-warning',false); render();
+  info(created ? 'Interview created. Keep your private ID to resume later.' : 'Interview resumed.');
+}
+$('create-interview').onclick = () => run(async () => newView(validated(await call('create_interview',{})),true));
+$('resume-interview').onclick = () => run(async () => {
+  const id = $('resume-id').value.trim(); if (!id) throw new Error('Enter your private interview ID to resume.');
+  newView(validated(await call('read_interview',{domain_id:id}),id),false);
+});
+$('resume-id').onkeydown = e => { if (e.key === 'Enter') $('resume-interview').click(); };
+$('reveal-id').onclick = () => {
+  const reveal = $('domain-id').type === 'password'; $('domain-id').type = reveal ? 'text' : 'password';
+  $('reveal-id').textContent = reveal ? 'Hide ID' : 'Show ID'; $('reveal-id').setAttribute('aria-pressed', String(reveal));
+  if (reveal) { $('domain-id').focus(); $('domain-id').select(); }
+};
+function leave() {
+  clearDrafts(); state = null; $('domain-id').value = ''; $('editor').replaceChildren(); $('review').replaceChildren();
+  $('sample-text').value = ''; $('handoff-json').value = ''; $('graph').replaceChildren(); $('provenance').replaceChildren();
+  show('landing',true); show('notebook',false); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
+}
+$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft) { show('leave-warning',true); $('stay').focus(); } else leave(); };
+$('stay').onclick = () => { show('leave-warning',false); $('leave').focus(); }; $('discard-leave').onclick = leave;
+function revisionArgs() { return {domain_id:state.domain_id, expected_revision:state.revision}; }
+async function save(name, args, onSuccess, message) {
+  await run(async () => {
+    const fresh = validated(await call(name,{...revisionArgs(), ...args}),state.domain_id);
+    if (fresh.revision <= state.revision) throw new Error('Unexpected interview state. Read the latest state before retrying.');
+    state = fresh; onSuccess(); error(''); render(); info(`${message} Revision ${state.revision}.`);
+  },true);
+}
+$('refresh-state').onclick = () => run(async () => {
+  const keep = activeKey && drafts.has(activeKey) ? activeKey : null;
+  state = validated(await call('read_interview',{domain_id:state.domain_id}),state.domain_id);
+  editing = keep || editing; blocked = false; error(''); render();
+  info(`Read revision ${state.revision}. Your drafts were kept. Compare the saved values before saving again.`);
+});
+function draftRows(kind) {
+  return [...$('hint-rows').children].map(row => Object.fromEntries([...row.querySelectorAll('[data-field]')].map(f => [f.dataset.field,f.value])));
+}
+function hintRow(parent, kind, values) {
+  const fields = kind === 'types' ? [['entity','Name'],['type_hint','Possible type',['ambiguous','temporal','stable','virtual']],['evidence','Evidence (optional)']] : [['from','From'],['to','To'],['hint','Possible relationship',['proximity','causes','contains','describes']]];
+  const row = el('fieldset'); row.append(el('legend',kind === 'types' ? 'Type hint' : 'Relationship hint'));
+  const cols = el('div',undefined,'cols'); row.append(cols);
+  for (const [key, title, choices] of fields) {
+    const box = el('div'); const f = el(choices ? 'select' : 'input');
+    f.id = `field-${++serialField}`; f.dataset.field = key;
+    if (choices) {
+      f.add(option('','Choose a hint')); for (const val of choices) f.add(option(val,val));
+    } else { f.maxLength = 256; f.autocomplete = 'off'; }
+    if (values[key] !== undefined) f.value = values[key];
+    f.oninput = f.onchange = () => drafts.set(activeKey,draftRows(kind));
+    box.append(fieldLabel(f.id,title),f); (key === fields[2][0] ? row : cols).append(box);
+  }
+  const remove = button('Remove row',() => { row.remove(); drafts.set(activeKey,draftRows(kind)); $('add-row').focus(); },'quiet hint-remove');
+  row.append(remove); parent.append(row); return row;
+}
+function answerText(value) {
+  if (value === undefined) return 'Not yet answered.';
+  if (value === '' || (Array.isArray(value) && !value.length)) return 'Left open.';
+  if (!Array.isArray(value)) return String(value);
+  return value.map(row => typeof row === 'string' ? row : 'entity' in row ? `${row.entity}: ${row.type_hint}${row.evidence ? ` (${row.evidence})` : ''}` : `${row.from} / ${row.hint} / ${row.to}`).join('\n');
+}
+function question() {
+  const q = state.question; const key = editing || q?.key; activeKey = key;
+  const editor = $('editor'); editor.replaceChildren(); show('save-answer',Boolean(key)); show('return-question',Boolean(editing));
+  const savedCount = Object.keys(state.answers).length;
+  $('progress').replaceChildren(...Object.keys(slots).map(k => el('span',undefined,Object.hasOwn(state.answers,k) ? 'filled' : '')));
+  $('progress-text').textContent = `${savedCount} / 8 saved`;
+  if (!key) {
+    $('stage').textContent = 'Interview / Review'; $('question-prompt').textContent = 'The interview is complete.';
+    $('question-help').textContent = 'Review the answers below. You can revise them or export your discovery handoff.'; return;
+  }
+  const [title,kind] = slots[key]; const isHints = ['types','links'].includes(kind);
+  $('stage').textContent = `Stage ${isHints ? '2 / Explore hints' : '1 / Listen'}${editing ? ' / Edit' : ''}`;
+  $('question-prompt').textContent = editing ? `Revise: ${title}` : q.prompt;
+  $('question-help').textContent = kind === 'lines' ? 'Use one item per line. Leave the answer empty to record a gap.' : isHints ? 'These are possibilities, not classifications. Add or remove rows, or save without hints.' : 'Use your own words. Leave the answer empty to record a gap.';
+  $('save-answer').textContent = editing ? 'Save revision' : 'Save answer';
+  const value = drafts.has(key) ? drafts.get(key) : state.answers[key];
+  if (isHints) {
+    const rows = el('div'); rows.id = 'hint-rows'; editor.append(rows);
+    for (const record of value === undefined ? [{}] : value) hintRow(rows,kind,record);
+    const add = button('Add row',() => {
+      if (rows.children.length >= 16) { error('A question accepts up to 16 hints. Edit or remove an existing row.'); return; }
+      hintRow(rows,kind,{}).querySelector('input').focus(); drafts.set(key,draftRows(kind));
+    }); add.id = 'add-row'; editor.append(add);
+  } else {
+    const f = el('textarea'); f.id = 'answer-value'; f.rows = 4; f.setAttribute('aria-describedby','question-help');
+    f.value = Array.isArray(value) ? value.join('\n') : value ?? ''; f.oninput = () => drafts.set(key,f.value);
+    editor.append(fieldLabel(f.id,'Your answer'),f);
+  }
+  if (editing && Object.hasOwn(state.answers,key)) {
+    const current = el('div',undefined,'note'); current.append(el('strong','Currently saved'),el('p',answerText(state.answers[key]),'readable')); editor.append(current);
+  }
+}
+$('save-answer').onclick = () => {
+  const key = activeKey, kind = slots[key][1]; let value;
+  if (kind === 'text' || kind === 'lines') {
+    const raw = $('answer-value').value; drafts.set(key,raw); value = kind === 'text' ? raw : raw.split(/\r?\n/).filter(line => line.trim());
+  } else {
+    const rows = draftRows(kind); drafts.set(key,rows);
+    value = rows.filter(v => Object.values(v).some(s => s.trim()));
+    if (value.some(v => kind === 'types' ? !v.entity.trim() || !v.type_hint : !v.from.trim() || !v.to.trim() || !v.hint)) {
+      error('Complete the names and choose a hint for each row, or remove an unfinished row.'); return;
+    }
+  }
+  void save('save_answer',{key,value},() => { drafts.delete(key); editing = null; },'Answer saved.').then(() => { if (!$('error').hidden) return; $('question-prompt').focus({preventScroll:true}); });
+};
+$('return-question').onclick = () => { editing = null; question(); $('question-prompt').focus(); info('Back to interview. Unsaved edits stay in this view.'); };
+function review() {
+  const box = $('review'); box.replaceChildren(); const keys = Object.keys(slots).filter(k => Object.hasOwn(state.answers,k));
+  $('review-count').textContent = `(${keys.length})`; if (!keys.length) box.append(el('p','Saved answers will appear here.','helper'));
+  for (const k of keys) {
+    const row = el('div',undefined,'review-item'), head = el('div',undefined,'section-head');
+    const edit = button('Edit',() => { editing = k; question(); $('question-prompt').focus(); },'quiet'); edit.dataset.editKey = k; edit.setAttribute('aria-label',`Edit ${slots[k][0]}`);
+    head.append(el('h3',slots[k][0]),edit); row.append(head,el('div',answerText(state.answers[k]),'readable')); box.append(row);
+  }
+}
+const cell = v => typeof v === 'string' ? v : JSON.stringify(v) ?? '';
+function table(title, columns, rows) {
+  const wrap = el('div',undefined,'table-scroll'), t = el('table'); t.append(el('caption',title));
+  const tr = t.createTHead().insertRow(); for (const label of columns) { const h = el('th',label); h.scope='col'; tr.append(h); }
+  const body = t.createTBody(); for (const row of rows) { const r = body.insertRow(); for (const v of row) r.append(el('td',cell(v))); }
+  wrap.append(t); return wrap;
+}
+const getSample = () => ({text:$('sample-text').value,format:$('sample-format').value});
+const getMap = () => ({source:$('mapping-source').value,target:$('mapping-target').value,label:$('mapping-label').value});
+function sampleChanged() {
+  sampleDraft = getSample(); $('synthetic-sample').disabled = sampleDraft.text.length > 0;
+}
+$('sample-format').onchange = $('sample-text').oninput = sampleChanged;
+$('synthetic-sample').onclick = () => {
+  if ($('sample-text').value.length) return;
+  const headings = ['synthetic_item','bin','aisle'];
+  const rows = [['Demo spool A','Blue bin','North aisle'],['Demo spool B','Red bin','North aisle'],['Demo spool C','Blue bin','East aisle']];
+  const format = $('sample-format').value;
+  $('sample-text').value = format === 'json'
+    ? JSON.stringify(rows.map(r => Object.fromEntries(headings.map((c,i) => [c,r[i]]))),null,2)
+    : [headings,...rows].map(r => r.join(format === 'tsv' ? '\t' : ',')).join('\n');
+  sampleChanged(); $('sample-text').focus(); info('Synthetic practice records added to the draft only. Edit or save them if you want to try a mapping.');
+};
+$('save-sample').onclick = () => {
+  sampleDraft = getSample(); void save('save_sample',sampleDraft,() => { sampleDraft = null; mapDraft = null; },'Sample saved. Choose a mapping.');
+};
+$('save-mapping').onclick = () => { mapDraft = getMap(); void save('save_mapping',mapDraft,() => { mapDraft = null; },'Mapping saved.'); };
+function mappingPreview() {
+  const {rows,columns} = state.sample; const m = getMap(); const box = $('mapping-preview'); box.replaceChildren();
+  if (state.mapping) box.append(el('p',`Saved mapping: ${state.mapping.source} / ${state.mapping.label} / ${state.mapping.target}`,'helper'));
+  if (!columns.includes(m.source) || !columns.includes(m.target) || m.source === m.target || !m.label.trim()) { box.append(el('p','Choose two different saved columns and enter a label to preview their connections.','helper')); return; }
+  const present = v => v != null && (typeof v !== 'string' || v.trim() !== '');
+  const connections = rows.map((r,i) => [i+1,ownCell(r,m.source),m.label,ownCell(r,m.target)]).filter(r => present(r[1]) && present(r[3]));
+  const shown = Math.min(5,connections.length), skipped = rows.length-connections.length;
+  box.append(table(`Mapping preview: ${shown} of ${connections.length} connections`,['Row','Source','Relationship','Target'],connections.slice(0,shown)));
+  if (skipped) box.append(el('p',`${skipped} row(s) have a missing or empty end and will not create a connection.`,'helper'));
+}
+const ownCell = (row,key) => Object.hasOwn(row,key) ? row[key] : undefined;
+for (const field of ['mapping-source','mapping-target','mapping-label']) $(field).oninput = $(field).onchange = () => { mapDraft = getMap(); mappingPreview(); };
+function sample() {
+  const s = state.sample; const draft = sampleDraft || s || {text:'',format:'csv'};
+  $('sample-format').value = draft.format; $('sample-text').value = draft.text; $('synthetic-sample').disabled = draft.text.length > 0;
+  const preview = $('sample-preview'); preview.replaceChildren();
+  show('mapping-panel',Boolean(s)); if (!s) return;
+  const n = Math.min(5,s.rows.length); preview.append(table(`Saved sample: first ${n} of ${s.rows.length} rows`,['Row',...s.columns],s.rows.slice(0,n).map((r,i) => [i+1,...s.columns.map(c=>ownCell(r,c))])));
+  if (sampleDraft && (s.text!==sampleDraft.text || s.format!==sampleDraft.format)) {
+    const original = el('details'); original.append(el('summary','Compare full saved sample'),el('pre',s.text,'readable')); preview.append(original);
+  }
+  const m = mapDraft || state.mapping || {source:s.columns[0] || '',target:s.columns[1] || '',label:''};
+  for (const key of ['source','target']) {
+    const sel = $(`mapping-${key}`); sel.replaceChildren(...s.columns.map(c=>option(c,c)));
+    if (!s.columns.includes(m[key])) sel.add(option(m[key], m[key] ? `${m[key]} (not in saved sample)` : 'Choose a column'));
+    sel.value = m[key];
+  }
+  $('mapping-label').value = m.label; mappingPreview();
+}
+function svg(tag, attrs = {}, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attrs)) n.setAttribute(k,String(v)); if (text !== undefined) n.textContent = text; return n;
+}
+const compact = (s,n) => { const chars = [...String(s)]; return chars.length <= n ? s : chars.slice(0,n-3).join('')+'...'; };
+function graphLayout(nodes,edges) {
+  // Keep disconnected notes tidy. Connected components get their own band so unrelated links never cross.
+  const adj = new Map(nodes.map(n=>[n.id,new Set()]));
+  for (const e of edges) if (adj.has(e.from) && adj.has(e.to)) { adj.get(e.from).add(e.to); adj.get(e.to).add(e.from); }
+  const pos = new Map(), seen = new Set(), solo = []; let y = 14;
+  for (const n of nodes) {
+    if (seen.has(n.id)) continue;
+    if (!adj.get(n.id).size) {solo.push(n.id); continue;}
+    const group = [n.id]; seen.add(n.id);
+    for (let i=0;i<group.length;i++) for (const next of adj.get(group[i])) if (!seen.has(next)) {seen.add(next);group.push(next);}
+    if (group.length===1) { pos.set(group[0],{x:230,y:y+65}); y+=107; continue; }
+    const h = group.length === 2 ? 65 : Math.max(125,group.length*27);
+    group.forEach((id,i) => {const a = Math.PI + 2*Math.PI*i/group.length; pos.set(id,{x:230+147*Math.cos(a),y:y+25+h/2+Math.sin(a)*h/2});}); y += h+65;
+  }
+  solo.forEach((id,i) => pos.set(id,{x:i%2 ? 340 : 120,y:y+24+Math.floor(i/2)*48}));
+  return {pos,height:y+Math.ceil(solo.length/2)*48+10};
+}
+function sourceText(s) {
+  if (s.kind==='cell') return `${(s.format || 'sample').toUpperCase()} row ${s.row} / ${s.column}: ${cell(s.value)}`;
+  if (s.kind==='row') return `${(s.format || 'sample').toUpperCase()} row ${s.row} / ${s.source.column}: ${cell(s.source.value)} / ${s.target.column}: ${cell(s.target.value)}`;
+  if (s.kind==='answer') return `Answer: ${slots[s.key]?.[0] || s.key} (${s.key})${Number.isInteger(s.index) ? `, item ${s.index+1}` : ''}: ${cell(s.value)}`;
+  return JSON.stringify(s);
+}
+function inspect(item, edge, nodes) {
+  selected = item ? {id:item.id,edge} : null;
+  for (const g of $('graph').querySelectorAll('[role=button]')) g.setAttribute('aria-pressed',String(item && (edge ? g.dataset.edgeId : g.dataset.nodeId) === item.id || false));
+  const box = $('provenance'); box.replaceChildren(); $('graph-picker').value = item ? `${edge?'edge':'node'}:${item.id}` : '';
+  if (!item) {box.append(el('p','Select a note or connection to trace it to an answer or sample row.','helper'));return;}
+  box.append(el('h3',item.label || (edge ? 'Connection' : 'Note')));
+  if (edge) box.append(el('p',`${nodes.get(item.from)?.label || item.from} / ${item.label} / ${nodes.get(item.to)?.label || item.to}`,'helper'));
+  box.append(el('p',`Source evidence / ${item.kind}`,'eyebrow')); const list = el('ul',undefined,'sources');
+  for (const s of item.sources || []) list.append(el('li',sourceText(s),'readable'));
+  if (!list.children.length) list.append(el('li','No source supplied.')); box.append(list);
+}
+function drawGraph() {
+  const {nodes,edges} = state.graph, byId = new Map(nodes.map(n=>[n.id,n])), byEdge = new Map(edges.map(e=>[e.id,e]));
+  const plot = $('graph'), picker = $('graph-picker'); plot.replaceChildren(); picker.replaceChildren(option('','Choose an item'));
+  const hinted = Object.hasOwn(state.answers,'stage2_notes') || state.question?.stage === 2;
+  $('graph-title').textContent = hinted ? 'Proposed graph' : 'Working sketch';
+  $('graph-help').textContent = hinted ? 'Interview hints and sample observations, not an approved model.' : 'Your words and records, without assigning types to them.';
+  $('graph-count').textContent = `${nodes.length} nodes / ${edges.length} links`; show('picker-wrap',Boolean(nodes.length));
+  const select = (item,edge) => inspect(item,edge,byId);
+  picker.onchange = () => { const [kind, ...parts] = picker.value.split(':'); const edge = kind==='edge'; select((edge?byEdge:byId).get(parts.join(':')),edge); };
+  if (!nodes.length) {plot.append(el('p','Save an answer or map sample columns to begin the sketch.','plot-empty')); select(null,false);return;}
+  const {pos,height} = graphLayout(nodes,edges), drawing = svg('svg',{viewBox:`0 0 460 ${height}`,role:'group','aria-label':'Interactive evidence sketch'});
+  const defs = svg('defs'); const marker = svg('marker',{id:'head',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'}); marker.append(svg('path',{d:'M0,0L8,4L0,8Z',fill:'var(--muted)'})); defs.append(marker); drawing.append(defs);
+  function group(item,isEdge) {
+    const label = isEdge ? `Link: ${byId.get(item.from)?.label} / ${item.label} / ${byId.get(item.to)?.label}` : `Node: ${item.label}`;
+    const g = svg('g',{role:'button',tabindex:0,'aria-label':label,'aria-pressed':'false',[isEdge?'data-edge-id':'data-node-id']:item.id});
+    g.append(svg('title',{},label)); g.onclick=()=>select(item,isEdge); g.onkeydown=e=>{if (e.key==='Enter' || e.key===' ') {e.preventDefault();select(item,isEdge);}};
+    picker.add(option(`${isEdge?'edge':'node'}:${item.id}`,label)); return g;
+  }
+  function endpoint(p, toward) { const dx=toward.x-p.x,dy=toward.y-p.y; const scale=1/Math.max(Math.abs(dx)/65,Math.abs(dy)/16,1); return {x:p.x+dx*scale,y:p.y+dy*scale}; }
+  const pairs = new Map();
+  for (const e of edges) { const key=JSON.stringify([e.from,e.to].sort()); if(!pairs.has(key)) pairs.set(key,[]); pairs.get(key).push(e.id); }
+  for (const e of edges) {
+    const a=pos.get(e.from), b=pos.get(e.to); if (!a || !b) continue;
+    const g=group(e,true), pair=pairs.get(JSON.stringify([e.from,e.to].sort())), i=pair.indexOf(e.id);
+    let d,x,y;
+    if(e.from===e.to) {const lift=38+i*12; d=`M${a.x-25},${a.y-16} C${a.x-70},${a.y-lift-26} ${a.x+70},${a.y-lift-26} ${a.x+25},${a.y-16}`; x=a.x; y=a.y-lift-6;}
+    else {
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),bend=(i-(pair.length-1)/2)*64*(e.from < e.to ? 1 : -1);
+      const ctrl={x:(a.x+b.x)/2-dy/len*bend,y:(a.y+b.y)/2+dx/len*bend},s=endpoint(a,ctrl),t=endpoint(b,ctrl);
+      d=`M${s.x},${s.y} Q${ctrl.x},${ctrl.y} ${t.x},${t.y}`; x=(s.x+2*ctrl.x+t.x)/4;y=(s.y+2*ctrl.y+t.y)/4;
+    }
+    const label=compact(e.label,16),w=Math.max(27,label.length*6.4+10);
+    g.append(svg('path',{class:'edge-hit',d}),svg('path',{class:'edge-line',d,'marker-end':'url(#head)'}),svg('rect',{class:'edge-chip',x:x-w/2,y:y-9,width:w,height:18,rx:6}),svg('text',{class:'edge-label',x,y:y+3.5,'text-anchor':'middle'},label)); drawing.append(g);
+  }
+  for (const n of nodes) {const p=pos.get(n.id),g=group(n,false); g.append(svg('rect',{class:'node-box',x:p.x-64,y:p.y-15,width:128,height:30,rx:8}),svg('text',{class:'node-label',x:p.x,y:p.y+4,'text-anchor':'middle'},compact(n.label,16))); drawing.append(g);}
+  plot.append(drawing); const edge=selected?.edge; select((edge?byEdge:byId).get(selected?.id),Boolean(edge));
+}
+function diff() {
+  const box=$('diff'), d=state.diff, keys=['added','removed','changed']; box.replaceChildren(); const details=el('details'),summary=el('summary');
+  details.open = keys.some(k => d[k].length > 0 && k !== 'added');
+  summary.textContent=`Last change: ${keys.map(k=>`${d[k].length} ${k}`).join(', ')}`; details.append(summary); const list=el('div',undefined,'groups');
+  for (const key of keys) if (d[key].length) { list.append(el('strong',key[0].toUpperCase()+key.slice(1))); const ul=el('ul'); for(const item of d[key]) ul.append(el('li',`${item.label} (${item.kind})`)); list.append(ul); }
+  if (!list.children.length) list.append(el('p','No graph changes in this revision.','helper'));details.append(list);box.append(details);
+}
+$('export-handoff').onclick = () => run(async () => {
+  const out = await call('export_handoff',{domain_id:state.domain_id});
+  if (!obj(out.handoff_note) || Object.keys(out.handoff_note).length!==8 || !Object.keys(slots).every(k=>Object.hasOwn(out.handoff_note,k)) || typeof out.recipe_path!=='string' || typeof out.output_dir!=='string') throw new Error('The tool returned an incomplete handoff. No export was displayed.');
+  $('handoff-json').value=JSON.stringify(out.handoff_note,null,2); $('recipe-path').textContent=out.recipe_path; $('output-dir').textContent=out.output_dir;
+  $('export-version').textContent=Number.isSafeInteger(out.revision) ? `Exported from saved revision ${out.revision}.` : 'Exported from saved answers.';
+  show('handoff-output',true); if (!blocked) error(''); info('Handoff ready to copy. No recipe was run.');
+});
+$('select-handoff').onclick = () => { $('handoff-json').focus(); $('handoff-json').select(); info('JSON selected. Use your copy command to take it to the starter.'); };
+function render() {
+  $('notebook-title').textContent=state.answers.domain || 'Untitled interview'; $('revision').textContent=`Revision ${state.revision}`; $('domain-id').value=state.domain_id;
+  question(); review(); sample(); drawGraph(); diff(); show('handoff-output',false); $('handoff-json').value='';
+}
+async function connect() {
+  if (!isEmbedded) throw new Error('Open this notebook from the Knowledge Creation MCP App launcher. No interview has been opened.');
+  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.1.0'},appCapabilities:{},protocolVersion:protocol});
+  if (hello?.protocolVersion!==protocol) throw new Error('The host did not negotiate the supported MCP Apps protocol. Reopen with a compatible host.');
+  theme(hello.hostContext); connected=true; post({method:'ui/notifications/initialized',params:{}});
+  $('connection').textContent='Connected'; $('connection').classList.add('ready'); lockControls();
+}
+connect().catch(e=>{ $('connection').textContent='Not connected'; error(e.message); });
+</script>
+</body>
+</html>

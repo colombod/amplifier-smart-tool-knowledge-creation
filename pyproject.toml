@@ -5,9 +5,9 @@ description = "Interview a domain expert, revise the evidence, and explore how s
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "click>=8.3,<9",
     "pydantic>=2.13,<3.0",
     "pyyaml>=6.0.3,<7.0.0",
-    "typer>=0.27.2,<0.28.0",
 ]
 
 [project.urls]
@@ -15,6 +15,7 @@ Repository = "https://github.com/colombod/amplifier-smart-tool-knowledge-creatio
 
 [project.scripts]
 knowledge-creation = "knowledge_creation.cli:main"
+knowledge-creation-mcp = "knowledge_creation.mcp_server:main"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
@@ -76,4 +77,5 @@ ban-relative-imports = "all"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]

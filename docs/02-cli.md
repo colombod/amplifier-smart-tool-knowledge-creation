@@ -26,6 +26,14 @@ knowledge-creation manifest
 
 `lib.load_manifest()`, printed as JSON.
 
+## knowledge-creation interview
+
+`knowledge-creation interview --schemas` prints the exact input schemas. `knowledge-creation interview OPERATION` reads one argument object on stdin (empty input means `{}`) and prints the returned JSON snapshot or export. Use `create_interview`, `read_interview`, `save_answer`, `save_sample`, `save_mapping` or `export_handoff`. Do not put private keys or answers in command arguments.
+
+## MCP stdio
+
+`knowledge-creation-mcp` takes no arguments and serves the same operations plus the harmless `open_interview` launcher. It reads and writes newline-delimited MCP JSON-RPC on stdio; it does not listen on a network port. Use the interactive App in a compatible MCP host, not the CLI terminal, for the visual interview.
+
 ## Adding a command
 
 Each command gets a section here: the invocation shape with its options and defaults, which library function it calls, and what it prints and exits with. Argument meanings belong in the library reference, not here.
