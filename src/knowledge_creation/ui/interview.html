@@ -136,6 +136,27 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 @media(max-width:760px){.workspace-grid,.extras {grid-template-columns:minmax(0,1fr)}.workspace-grid {grid-template-areas:"map" "prompt";gap:.65rem}.map-card .plot {min-height:100px;max-height:clamp(115px,21vh,195px)}.plot-empty {padding:1.5rem 0;min-height:0}.graph-head {padding:.55rem .85rem}.graph-head h2 {font-size:1.4rem}.graph-head .section-head {margin:0}.view-switch {padding:.3rem .6rem}.notebook-head {padding:.65rem 0}.notebook-head h1{font-size:1.45rem}.question textarea {min-height:3.5rem;height:4.5rem}}
 @media(max-width:510px){.entry-grid,.cols {grid-template-columns:1fr}.entry-grid {gap:.7rem}.notebook-head {gap:.55rem}.topbar {padding:.7rem 0}.intro {margin:1.65rem 0 1rem}}
 </style>
+<style>
+#derive-entry,#resume-entry {margin-top:.8rem;max-width:60rem}
+#derive-entry input,#derive-entry select,#resume-entry input {max-width:40rem}
+#derive-choice {width:100%}
+#evidence-work {margin:1rem 0}
+.evidence-panel section,.evidence-panel details {margin-top:1rem}
+.evidence-panel .ev-columns {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.25rem}
+.evidence-panel .ev-list {margin:.5rem 0}
+.evidence-panel fieldset {min-width:0;padding:.65rem .9rem;border:1px solid var(--line);border-radius:6px;margin:.65rem 0}
+.evidence-panel legend {font-weight:650;padding:0 .3rem}
+.evidence-panel input[type=checkbox] {width:1rem;height:1rem;flex:none;accent-color:var(--accent)}
+.evidence-panel .ev-pick {display:flex;align-items:baseline;gap:.5rem;cursor:pointer;margin:.4rem 0}
+.evidence-panel .ev-item {border-top:1px solid var(--line);padding:.35rem 0}
+.evidence-panel .ev-item details {margin:0 0 .5rem 1.5rem}
+.evidence-panel .ev-item p,.evidence-panel .ev-item summary {font-size:.88rem}
+.evidence-panel .ev-record {font:.85rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto}
+.evidence-panel .ev-note {border:1px solid var(--line);border-radius:6px;padding:1rem;margin:.75rem 0}
+.evidence-panel .ev-note h4,.evidence-panel .ev-note .readable {margin:.55rem 0}
+.evidence-panel :is(input,select,textarea,button:not(.primary)),#derive-entry :is(input,select,button:not(.primary)),#resume-entry :is(input,button) {border-color:var(--muted)}
+.evidence-panel .ev-status {color:var(--accent);font-weight:650}
+</style>
 </head>
 <body>
 <main>
@@ -146,14 +167,26 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
   <div class="banner" id="error" role="alert" tabindex="-1" hidden><span id="error-message"></span><button type="button" id="refresh-state" hidden>Read latest and keep drafts</button></div>
   <p role="status" id="status"></p>
   <section id="landing" aria-labelledby="landing-title">
-    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">See your domain take shape as a graph. Start with a source or describe the work one question at a time.</p><div class="landing-actions"><button type="button" id="landing-source">Start from a source</button><button type="button" id="landing-ontology" disabled>Explore a synthetic SST ontology</button><button type="button" id="landing-playground">Try the synthetic rule playground</button></div></div>
-    <p class="note helper" style="max-width:60rem;margin:0 0 1rem"><strong>Use a trusted personal host.</strong> Your MCP host may retain answers, samples and resume keys in its tool history.</p>
+    <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">Describe a domain from scratch, or ask a new question using evidence someone has already pinned.</p></div>
     <div id="incoming-summary" class="note" role="status" hidden></div>
-    <div id="ontology-home"></div>
     <div class="entry-grid">
-      <section class="entry"><span class="folio">01 / Begin</span><h2>New interview</h2><p class="helper">Start with one question. You'll receive a private ID so you can return and revise your answers.</p><button type="button" class="primary" id="create-interview" disabled>Create interview</button></section>
-      <section class="entry"><span class="folio">02 / Return</span><h2>Resume a notebook</h2><label for="resume-id">Private interview ID</label><input id="resume-id" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"><button type="button" id="resume-interview" disabled>Resume interview</button></section>
+      <section class="entry"><span class="folio">New / Original</span><h2>Start from scratch</h2><p class="helper">Answer one question at a time. Add sample records or source material when you need them.</p><button type="button" class="primary" id="create-interview" disabled>Create interview</button></section>
+      <section class="entry"><span class="folio">New / Derived</span><h2>Derive from a checkpoint</h2><p class="helper">Name your target, then choose a saved source pin. The source stays unchanged; the target gets its own key.</p><button type="button" id="derive-start" aria-controls="derive-entry" aria-expanded="false" disabled>Start a derived interview</button></section>
     </div>
+    <section id="derive-entry" class="entry" aria-labelledby="derive-title" hidden>
+      <h2 id="derive-title">What do you want to study?</h2>
+      <label for="derive-name">Target domain or question</label><input id="derive-name" maxlength="128" autocomplete="off" placeholder="For example: What makes a build check pass?">
+      <label for="derive-key">Source notebook's private ID</label><input id="derive-key" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">
+      <button type="button" id="derive-load" disabled>Find named checkpoints</button>
+      <p class="helper" id="derive-status" role="status">Only the notebook you identify will be read. Use a trusted host; tool history may retain private IDs and evidence.</p>
+      <div id="derive-choice" hidden><label for="derive-pin">Source checkpoint</label><select id="derive-pin"></select>
+        <p class="helper">Reuse the saved vocabulary and instances as evidence, not as answers about your target. No model file is needed.</p>
+        <button type="button" id="derive-create" class="primary" disabled>Create independent target</button></div>
+    </section>
+    <section class="entry" id="resume-entry"><h2>Resume a notebook</h2><label for="resume-id">Private interview ID</label><input id="resume-id" class="mono" type="password" autocomplete="off" spellcheck="false" autocapitalize="none"><button type="button" id="resume-interview" disabled>Resume interview</button></section>
+    <p class="note helper" style="max-width:60rem;margin:.75rem 0"><strong>Use a trusted personal host.</strong> Your MCP host may retain answers, samples and resume keys in its tool history.</p>
+    <div class="landing-actions"><button type="button" id="landing-source">Start from a source</button><button type="button" id="landing-ontology" disabled>Explore a synthetic SST ontology</button><button type="button" id="landing-playground">Try the synthetic rule playground</button></div>
+    <div id="ontology-home"></div>
     <div id="source-home">
       <section id="source-assistant" class="card card-body source-assistant" aria-labelledby="source-heading">
         <span class="eyebrow">Source assistant / Evidence before answers</span><h2 id="source-heading" tabindex="-1">Start from a source</h2>
@@ -190,7 +223,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
     </div>
   </section>
   <div id="notebook" hidden>
-    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><div class="row"><button type="button" id="open-checkpoints">Pin or review</button><button type="button" id="open-source">Source assistant</button><span class="count" id="revision"></span></div></header>
+    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><div class="row"><button type="button" id="evidence-open">Review evidence</button><button type="button" id="open-checkpoints">Pin or review</button><button type="button" id="open-source">Source assistant</button><span class="count" id="revision"></span></div></header>
     <details id="private-panel"><summary>Private interview ID and notebook controls</summary><div><label for="domain-id">Private interview ID</label><div class="row"><input id="domain-id" type="password" readonly autocomplete="off" spellcheck="false"><button type="button" id="reveal-id" aria-pressed="false">Show ID</button></div><p class="helper">Keep this ID somewhere private. Anyone with it and access to this tool's storage can open the notebook.</p><button type="button" id="leave">Return to start</button><div id="leave-warning" class="note" hidden><p>You have unsaved drafts. Leave without saving them?</p><div class="actions"><button id="stay" type="button">Keep editing</button><button type="button" id="discard-leave">Discard drafts and leave</button></div></div></div></details>
     <div class="workspace-grid">
       <section class="card map-card" aria-label="Graph workspace">
@@ -248,6 +281,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
         <details class="review" id="review-panel"><summary>Review saved answers <small id="review-count"></small></summary><div id="review"></div></details>
       </section>
     </div>
+    <div id="evidence-work"></div>
     <div id="checkpoint-work"></div>
     <div id="source-work"></div>
     <div class="extras">
@@ -269,6 +303,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 <!-- PLAYGROUND_PANEL_SCRIPT -->
 <!-- WORKING_GRAPH_SCRIPT -->
 <!-- CHECKPOINT_PANEL_SCRIPT -->
+<!-- EVIDENCE_PANEL_SCRIPT -->
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -309,7 +344,10 @@ function rpc(method, params) {
   });
 }
 function unwrap(result) {
-  if (result?.isError) throw new Error(result.content?.filter(v => v.type === 'text').map(v => v.text).join(' ') || result.structuredContent?.message || 'The tool reported an error.');
+  if (result?.isError) {
+    const failure = new Error(result.content?.filter(v => v.type === 'text').map(v => v.text).join(' ') || result.structuredContent?.message || 'The tool reported an error.');
+    failure.toolReported = true; throw failure;
+  }
   if (!obj(result?.structuredContent)) throw new Error('The tool returned no structured result. Read the latest state before retrying.');
   return result.structuredContent;
 }
@@ -348,6 +386,7 @@ function lockControls() {
   for (const id of ['save-answer','save-sample','save-mapping']) $(id).disabled = busy || blocked;
   $('save-seed').disabled = !state || !seedDraft || busy || blocked;
   for (const control of $('proposals').querySelectorAll('button')) control.disabled = busy || blocked;
+  entryControls(); evidence.controls();
   reasonControls();
 }
 async function run(fn, isSave = false) {
@@ -368,16 +407,20 @@ function validated(s, expectedId) {
 }
 function clearDrafts() { drafts.clear(); sampleDraft = null; mapDraft = null; editing = null; selected = null; blocked = false; }
 function newView(s, created) {
+  evidence.reset(); resetEntry();
   checkpoints.reset(); window.workingGraph.reset('live'); resetOntology();
   launchClosed = true; state = s; clearDrafts(); decisionDrafts.clear(); $('source-work').append($('source-assistant'));
   $('resume-id').value = ''; $('private-panel').open = false; $('review-panel').open = false;
   $('ontology-work').append($('ontology-panel')); $('playground-work').append($('playground-panel')); switchGraph('sketch');
   if (s.carried_model) {
-    renderOntology(s.carried_model);
+    if (s.carried_model.format !== 'source-dialect/v1') renderOntology(s.carried_model);
     previewInput = {carried:true};
   }
   $('domain-id').type = 'password'; $('reveal-id').textContent = 'Show ID'; $('reveal-id').setAttribute('aria-pressed','false');
+  const slot=$('evidence-work'), book=$('notebook');
+  book.insertBefore(slot,s.derivation ? book.querySelector('.workspace-grid') : $('checkpoint-work'));
   error(''); show('landing',false); show('notebook',true); show('leave-warning',false); render();
+  if (s.derivation) requestAnimationFrame(()=>{if(state===s) $('evidence-heading').focus();});
   info(created ? 'Interview created. Keep your private ID to resume later.' : 'Interview resumed.');
 }
 $('create-interview').onclick = () => run(async () => newView(validated(await call('create_interview',{})),true));
@@ -392,6 +435,7 @@ $('reveal-id').onclick = () => {
   if (reveal) { $('domain-id').focus(); $('domain-id').select(); }
 };
 function leave() {
+  evidence.reset(); resetEntry();
   checkpoints.reset(); window.workingGraph.reset('live');
   clearSources(); $('source-home').append($('source-assistant'));
   resetOntology();
@@ -399,7 +443,7 @@ function leave() {
   $('sample-text').value = ''; $('handoff-json').value = ''; $('graph').replaceChildren(); $('provenance').replaceChildren();
   show('landing',true); show('notebook',false); sourceView(); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
 }
-$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft || hasSourceDrafts()) { show('leave-warning',true); $('stay').focus(); } else leave(); };
+$('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft || hasSourceDrafts() || evidence.dirty()) { show('leave-warning',true); $('stay').focus(); } else leave(); };
 $('stay').onclick = () => { show('leave-warning',false); $('leave').focus(); }; $('discard-leave').onclick = leave;
 function revisionArgs() { return {domain_id:state.domain_id, expected_revision:state.revision}; }
 async function save(name, args, onSuccess, message) {
@@ -606,6 +650,7 @@ $('select-handoff').onclick = () => { $('handoff-json').focus(); $('handoff-json
 function render() {
   $('notebook-title').textContent=state.answers.domain || 'Untitled interview'; $('revision').textContent=`Revision ${state.revision}`; $('domain-id').value=state.domain_id;
   question(); review(); sample(); drawGraph(); diff(); sourceView(); checkpoints.render(); show('handoff-output',false); $('handoff-json').value='';
+  evidence.render();
   if (!$('playground-panel').hidden) playground.refresh(state);
 }
 // Launch notifications have no notebook ID. Only the opening pair can supply a draft.
@@ -932,6 +977,69 @@ $('ontology-file').onchange=async()=>{
   } catch(e) {if(token===ontologyRead){$('ontology-file').value='';error(e instanceof TypeError?'Could not decode the ontology as UTF-8 text.':e.message,Boolean(state && blocked));}}
   finally {if(token===ontologyRead)ontologyReading=false;}
 };
+// A lookup is a read of one private notebook, not a resume or a global pin search.
+let lookup = null;
+const unsureTargets = new Set();
+const targetName = () => $('derive-name').value.trim();
+const sourceKey = () => $('derive-key').value.trim();
+const targetRequest = () => JSON.stringify([sourceKey(),$('derive-pin').value,targetName()]);
+function entryControls() {
+  $('derive-start').disabled = busy || !connected;
+  $('derive-load').disabled = busy || !connected || !targetName() || !sourceKey();
+  $('derive-create').disabled = busy || !connected || !targetName() || lookup?.domain_id !== sourceKey() ||
+    !lookup?.checkpoints.some(c=>c.id===$('derive-pin').value) || unsureTargets.has(targetRequest());
+}
+function clearLookup(message) {
+  lookup = null; $('derive-pin').replaceChildren(); show('derive-choice',false); $('derive-status').textContent=message;
+}
+function resetEntry() {
+  $('derive-name').value=$('derive-key').value=''; show('derive-entry',false); $('derive-start').setAttribute('aria-expanded','false');
+  clearLookup('Only this source notebook will be read. Nothing is saved by a lookup.');
+}
+$('derive-start').onclick=()=>{
+  show('derive-entry',true); $('derive-start').setAttribute('aria-expanded','true'); $('derive-name').focus();
+};
+$('derive-key').oninput=()=>{clearLookup('Find checkpoints for this private ID.');entryControls();};
+$('derive-name').oninput=$('derive-pin').onchange=entryControls;
+$('derive-load').onclick=()=>run(async()=>{
+  const id=sourceKey(); clearLookup('Reading named checkpoints...'); error('');
+  try {
+    const v=validated(await call('read_interview',{domain_id:id}),id);
+    if (sourceKey()!==id || state) return;
+    if (!Array.isArray(v.checkpoints) || !v.checkpoints.every(c=>typeof c.name==='string' && /^[0-9a-f]{32}$/.test(c.id) && Number.isSafeInteger(c.revision))) throw new Error('No usable checkpoint list was returned.');
+    lookup={domain_id:id,revision:v.revision,checkpoints:v.checkpoints};
+    $('derive-status').textContent=v.checkpoints.length ? `${v.checkpoints.length} named checkpoint(s) in ${v.answers.domain || 'this notebook'}. Choose the one you intend to reuse.` : 'No checkpoints yet. Resume the source notebook, pin a named revision, then return here.';
+    if (v.checkpoints.length) {
+      $('derive-pin').replaceChildren(option('','Choose a named checkpoint'),...v.checkpoints.map(c=>option(c.id,`${c.name} / revision ${c.revision} / ${c.has_model?'includes model':'notebook evidence'}`)));
+      show('derive-choice',true); requestAnimationFrame(()=>$('derive-pin').focus());
+    }
+  } catch(e) {clearLookup('No checkpoint was selected. Check the source ID and look it up again.');throw e;}
+});
+$('derive-create').onclick=()=>run(async()=>{
+  const target=targetName(), src=lookup, pin=src?.checkpoints.find(c=>c.id===$('derive-pin').value), ticket=targetRequest();
+  if (!target || !pin || src.domain_id!==sourceKey() || unsureTargets.has(ticket) || state) return;
+  let out;
+  try {
+    out=validated(await call('derive_interview',{domain_id:src.domain_id,expected_revision:src.revision,checkpoint_id:pin.id,target_domain:target}));
+    const d=out.derivation;
+    if (!/^[0-9a-f]{32}$/.test(out.domain_id) || out.domain_id===src.domain_id || d?.target_domain!==target ||
+      d.source?.id!==pin.id || d.source.name!==pin.name || d.source.revision!==pin.revision || out.revision!==0) throw new Error('Unexpected derived notebook.');
+  } catch(e) {
+    if (!e.toolReported) {
+      unsureTargets.add(ticket);
+      throw new Error('No target creation receipt could be verified. Check private tool activity for the new ID before starting another notebook.');
+    }
+    if (/conflict|stale|revision/i.test(e.message)) clearLookup('The source revision changed. Find its checkpoints again and reselect the intended pin.');
+    throw e;
+  }
+  clearSources(); newView(out,true);
+  info(`Created an independent target using ${pin.name}. Keep the new private ID; no source answer was promoted.`);
+});
+const evidence = window.evidencePanel.mount($('evidence-work'),{
+  call,run,getView:()=>state,isBlocked:()=>blocked,isBusy:()=>busy,
+  apply:view=>{state=validated(view,state.domain_id); render();error('');},info
+});
+$('evidence-open').onclick=()=>$('evidence-heading').focus();
 const checkpoints = window.checkpointPanel.mount($('checkpoint-work'),{
   call,run,getView:()=>state,getPreview:()=>previewInput,isBlocked:()=>blocked,
   applySaved:view=>{state=validated(view,state.domain_id); render();},
