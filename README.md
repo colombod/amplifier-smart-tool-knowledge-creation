@@ -65,6 +65,12 @@ After review, explicitly export the eight-field note. In the Knowledge Designer 
 
 **Already have an SST model?** Open the ontology preview and supply the bundle's `sst-model.yaml` content, or try the separately labeled synthetic example without a notebook. Inspect node types, relationship direction and reported grounding. This is a read-only view of supplied classifications, not validation, approval or an import into your answers.
 
+**Pin a point in the interview.** Choose **Pin or review**, name the checkpoint and pin the saved revision. If a model is previewed, choose **Include** or **Exclude** before saving. The history shows the revision you reviewed, the server's UTC capture time and whether the model was included. Unsubmitted edits aren't pinned.
+
+Open a checkpoint to inspect its answers, graph, sample rows and source decisions as they were then. **Reflect** reads only that evidence, without a provider. **Compare** shows what was added, removed or changed against another pin or the current notebook. SST comparisons require a model on both sides; check the box to compare against a current preview. A changed definition or mapped row does not establish that an activity ran.
+
+**Return to current notebook** leaves the live work as it was. To try a different path, choose **Continue in a new notebook** and confirm. Keep both private IDs: the new notebook starts from the pin, and the old ID still opens the original at its latest revision.
+
 **Storage:** The 32-character resume key grants access to that interview on the same server. Keep it private. On Unix the default store is `$XDG_DATA_HOME/knowledge-creation` or `~/.local/share/knowledge-creation`; on Windows it is under `%LOCALAPPDATA%`. One SQLite file per domain, no searchable domain list. Use a separate private directory per trusted user or workspace. Server data is local, not encrypted. **Use a trusted personal MCP host.** The host sees the resume key and submitted data; Unified can retain app-call arguments and results in shared Smart Tools operation history. App visibility is not an access-control boundary against another user of that host. Do not enter sensitive material on a shared installation. To retire an interview, its owner can remove its corresponding database while the server is stopped. Browser and MCP arguments never select a path.
 
 ## Interface

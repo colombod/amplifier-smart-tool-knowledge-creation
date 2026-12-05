@@ -9,7 +9,7 @@ import sqlite3
 import stat
 from typing import Any
 
-from knowledge_creation.capabilities.interview import dialogue, inputs, review, sample
+from knowledge_creation.capabilities.interview import checkpoints, dialogue, inputs, review, sample
 from knowledge_creation.schemas import KnowledgeCreationError
 
 RECIPE = "@knowledge-designer:recipes/domain-discovery.yaml"
@@ -37,107 +37,179 @@ def _private(path: Path, directory: bool) -> None:
         raise KnowledgeCreationError("Use a private, non-symlink state directory (0700) with private files (0600).")
 
 
-def _view(ident: str, rev: int, doc: dict, graph: dict, diff: dict) -> dict:
+def _bounded(result: dict) -> dict:
+    # Reject before committing, including the *read* of a proposed pin, not just its much smaller summary.
+    if len(json.dumps(result, ensure_ascii=True)) > VIEW_BUDGET:
+        raise KnowledgeCreationError(
+            "Use a smaller model, sample or shorter answers. The projected evidence exceeds the view limit; no change was saved."
+        )
+    return result
+
+
+def _view(ident: str, state: dict, pins: list[dict], carried: dict | None) -> dict:
     from knowledge_creation.capabilities.interview import intelligence
 
     return {
         "domain_id": ident,
-        "revision": rev,
-        **doc,
-        "question": dialogue.question(doc["answers"]),
-        "graph": graph,
-        "diff": diff,
+        **state,
+        "checkpoints": pins,
+        "carried_model": checkpoints.preview(carried),
         "intelligence": intelligence.configuration(),
     }
 
 
+def _create(root: Path, doc: dict, graph: dict, carried: dict | None) -> dict:
+    ident = secrets.token_hex(16)
+    path = root / f"{ident}.sqlite3"
+    diff = sample.diff(graph, graph)
+    result = _bounded(_view(ident, checkpoints.snapshot(0, doc, graph, diff), [], carried))
+    # Reserve exclusively before claiming cleanup ownership. A collision must never unlink another notebook.
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        os.close(fd)
+        _private(path, directory=False)
+        with closing(sqlite3.connect(path.as_uri() + "?mode=rw", timeout=5, uri=True)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "CREATE TABLE interview (revision INTEGER NOT NULL, document TEXT NOT NULL, diff TEXT NOT NULL, graph TEXT NOT NULL, carried_model TEXT)"
+            )
+            db.execute(
+                "INSERT INTO interview VALUES(0,?,?,?,?)",
+                (
+                    json.dumps(doc),
+                    json.dumps(diff),
+                    json.dumps(graph),
+                    json.dumps(carried) if carried is not None else None,
+                ),
+            )
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return result
+
+
+def _save_document(op: str, args: dict, doc: dict) -> bool:
+    if op == "save_answer":
+        old_value = doc["answers"].get(args["key"])
+        dialogue.save_answer(doc["answers"], args["key"], args["value"])
+        review.track_edit(doc, args["key"], old_value)
+    elif op == "save_seed":
+        return review.queue(doc, args["seed"])
+    elif op == "save_decision":
+        review.decide(doc, args)
+    elif op == "save_sample":
+        doc["sample"] = sample.parse_sample(args["text"], args["format"])
+        doc["mapping"] = None
+    elif op == "save_mapping":
+        if doc["sample"] is None:
+            raise KnowledgeCreationError("Save a sample before choosing its mapping.")
+        doc["mapping"] = sample.validate_mapping(doc["sample"], args["source"], args["target"], args["label"])
+    else:
+        raise KnowledgeCreationError("Unsupported write operation.")
+    return True
+
+
+def _existing(db: sqlite3.Connection, root: Path, op: str, args: dict) -> dict:
+    if op in {"read_checkpoint", "reflect_checkpoint"}:
+        pin, frozen, model = checkpoints.load(db, args["checkpoint_id"])
+        if op == "read_checkpoint":
+            return _bounded(checkpoints.read(pin, frozen, model))
+        return _bounded({"checkpoint": pin, "reflection": checkpoints.reflection(frozen, model, args.get("item_id"))})
+
+    row = db.execute("SELECT * FROM interview").fetchone()
+    if row is None:
+        raise KnowledgeCreationError("Interview is incomplete on disk. Restore its backup or create a new one.")
+    rev = row["revision"]
+    if "expected_revision" in args and args["expected_revision"] != rev:
+        raise KnowledgeCreationError(
+            f"Revision conflict: current revision is {rev}. Read the interview and review your edit before saving again."
+        )
+    if op == "fork_checkpoint":
+        _, frozen, model = checkpoints.load(db, args["checkpoint_id"])
+        return _create(root, checkpoints.document(frozen), frozen["graph"], model)
+
+    doc = json.loads(row["document"])
+    doc.setdefault("proposals", [])
+    doc.setdefault("gaps", [])
+    if op == "inspect_source":
+        return doc["answers"]
+    if op == "export_handoff":
+        return {
+            "handoff_note": dialogue.handoff(doc["answers"]),
+            "recipe_path": RECIPE,
+            "output_dir": "discovery",
+            "revision": rev,
+        }
+    if op == "reason_evidence":
+        proposals = {p["id"]: p for p in doc["proposals"]}
+        if any(i not in proposals for i in args["proposal_ids"]):
+            raise KnowledgeCreationError("Select current proposals from this interview before requesting reasoning.")
+        return {"selected": [proposals[i] for i in args["proposal_ids"]]}
+
+    # 0.2 databases have only revision, document and diff. Reads must not initialize or migrate them.
+    columns = row.keys()
+    old = json.loads(row["graph"]) if "graph" in columns else sample.graph(doc)
+    carried = (
+        json.loads(row["carried_model"]) if "carried_model" in columns and row["carried_model"] is not None else None
+    )
+    if op == "compare_checkpoint":
+        source = checkpoints.load(db, args["checkpoint_id"])
+        if "other_checkpoint_id" in args:
+            target_pin, target, target_model = checkpoints.load(db, args["other_checkpoint_id"])
+        else:
+            target_pin, target = None, {**doc, "graph": old}
+            target_model = checkpoints.select_model(args.get("model"), carried)
+        return _bounded(checkpoints.compare(source, rev, target_pin, target, target_model))
+    ident, pins = args["domain_id"], checkpoints.summaries(db)
+    previous = json.loads(row["diff"])
+    if op == "read_interview":
+        return _view(ident, checkpoints.snapshot(rev, doc, old, previous), pins, carried)
+    if op == "save_checkpoint":
+        model = checkpoints.select_model(args.get("model"), carried)
+        frozen = checkpoints.snapshot(rev, doc, old, previous)
+        pin = checkpoints.insert(db, args["name"], frozen, model, pins)
+        _bounded(checkpoints.read(pin, frozen, model))
+        graph, pins = old, [*pins, pin]
+    elif not _save_document(op, args, doc):
+        return _view(ident, checkpoints.snapshot(rev, doc, old, previous), pins, carried)
+    else:
+        graph = sample.graph(doc)
+    diff = sample.diff(old, graph)
+    result = _bounded(_view(ident, checkpoints.snapshot(rev + 1, doc, graph, diff), pins, carried))
+    if op == "save_checkpoint":
+        db.execute("UPDATE interview SET revision=?, diff=?", (rev + 1, json.dumps(diff)))
+    elif "graph" in columns:
+        db.execute(
+            "UPDATE interview SET revision=?, document=?, diff=?, graph=?",
+            (rev + 1, json.dumps(doc), json.dumps(diff), json.dumps(graph)),
+        )
+    else:
+        db.execute("UPDATE interview SET revision=?, document=?, diff=?", (rev + 1, json.dumps(doc), json.dumps(diff)))
+    return result
+
+
 def _execute(op: str, args: dict[str, Any]) -> dict:
     root = _home()
-    creating = op == "create_interview"
-    if creating:
+    if op == "create_interview":
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _private(root, directory=True)
+        doc = {**dialogue.empty(), "proposals": [], "gaps": []}
+        return _create(root, doc, sample.graph(doc), None)
     if not root.exists():
         raise KnowledgeCreationError("Interview not found. Check the private resume key and server.")
     _private(root, directory=True)
-    ident = secrets.token_hex(16) if creating else args["domain_id"]
-    path = root / f"{ident}.sqlite3"
-    if creating:
-        # Reserve a new private file; never open a pre-existing document to create a domain.
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        os.close(fd)
-    elif not path.exists():
+    path = root / (args["domain_id"] + ".sqlite3")
+    if not path.exists():
         raise KnowledgeCreationError("Interview not found. Check the private resume key and server.")
     _private(path, directory=False)
-    writing = op.startswith("save_") or creating
-    uri = path.as_uri() + ("?mode=rw" if writing else "?mode=ro")
+    # A fork leaves the source untouched, but must serialize the revision check with competing writers
+    # until the destination commits (also in WAL mode). A plain read transaction is insufficient for this.
+    lock = op.startswith("save_") or op == "fork_checkpoint"
+    uri = path.as_uri() + ("?mode=rw" if lock else "?mode=ro")
     with closing(sqlite3.connect(uri, timeout=5, uri=True)) as db, db:
-        if writing:
-            db.execute("BEGIN IMMEDIATE")
-        if creating:
-            db.execute("CREATE TABLE interview (revision INTEGER NOT NULL, document TEXT NOT NULL, diff TEXT NOT NULL)")
-            doc = {**dialogue.empty(), "proposals": [], "gaps": []}
-            graph = sample.graph(doc)
-            diff = sample.diff(graph, graph)
-            db.execute("INSERT INTO interview VALUES(0,?,?)", (json.dumps(doc), json.dumps(diff)))
-            return _view(ident, 0, doc, graph, diff)
-        row = db.execute("SELECT revision, document, diff FROM interview").fetchone()
-        if row is None:
-            raise KnowledgeCreationError("Interview is incomplete on disk. Restore its backup or create a new one.")
-        rev, raw, previous_diff = row
-        doc = json.loads(raw)
-        doc.setdefault("proposals", [])
-        doc.setdefault("gaps", [])
-        if op == "inspect_source":
-            return doc["answers"]
-        if op == "export_handoff":
-            return {
-                "handoff_note": dialogue.handoff(doc["answers"]),
-                "recipe_path": RECIPE,
-                "output_dir": "discovery",
-                "revision": rev,
-            }
-        if "expected_revision" in args and args["expected_revision"] != rev:
-            raise KnowledgeCreationError(
-                f"Revision conflict: current revision is {rev}. Read the interview and review your edit before saving again."
-            )
-        if op == "reason_evidence":
-            proposals = {p["id"]: p for p in doc["proposals"]}
-            if any(i not in proposals for i in args["proposal_ids"]):
-                raise KnowledgeCreationError(
-                    "Select current proposals from this interview before requesting reasoning."
-                )
-            return {"selected": [proposals[i] for i in args["proposal_ids"]]}
-        old = sample.graph(doc)
-        if op == "read_interview":
-            return _view(ident, rev, doc, old, json.loads(previous_diff))
-        if op == "save_answer":
-            old_value = doc["answers"].get(args["key"])
-            dialogue.save_answer(doc["answers"], args["key"], args["value"])
-            review.track_edit(doc, args["key"], old_value)
-        elif op == "save_seed":
-            if not review.queue(doc, args["seed"]):
-                return _view(ident, rev, doc, old, json.loads(previous_diff))
-        elif op == "save_decision":
-            review.decide(doc, args)
-        elif op == "save_sample":
-            doc["sample"] = sample.parse_sample(args["text"], args["format"])
-            doc["mapping"] = None
-        elif op == "save_mapping":
-            if doc["sample"] is None:
-                raise KnowledgeCreationError("Save a sample before choosing its mapping.")
-            doc["mapping"] = sample.validate_mapping(doc["sample"], args["source"], args["target"], args["label"])
-        else:
-            raise KnowledgeCreationError("Unsupported write operation.")
-        graph = sample.graph(doc)
-        diff = sample.diff(old, graph)
-        view = _view(ident, rev + 1, doc, graph, diff)
-        # Provenance can repeat a value many times. Reject before commit, not in the wire adapter after a save.
-        if len(json.dumps(view, ensure_ascii=True)) > VIEW_BUDGET:
-            raise KnowledgeCreationError(
-                "Use a smaller sample or shorter answers. The projected evidence exceeds the view limit; this revision was not saved."
-            )
-        db.execute("UPDATE interview SET revision=?, document=?, diff=?", (rev + 1, json.dumps(doc), json.dumps(diff)))
-        return view
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN IMMEDIATE" if lock else "BEGIN")
+        return _existing(db, root, op, args)
 
 
 def interview(operation: str, arguments: dict[str, Any]) -> dict:

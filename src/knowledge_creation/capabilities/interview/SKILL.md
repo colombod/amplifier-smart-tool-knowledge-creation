@@ -15,4 +15,6 @@ The library equivalent is `lib.interview(operation, arguments)`. Use `inspect_so
 
 Use `save_sample` followed by `save_mapping` to connect actual sample columns. A replacement sample clears the prior mapping. `export_handoff` returns the eight-field note and recipe destination, not generated documents. `preview_ontology` displays a provided SST artifact or an explicitly requested synthetic example without modifying a notebook.
 
+Pin a reviewed revision with `save_checkpoint` and a unique `name`. Supply `model` only when explicitly including that version. Use `read_checkpoint` and `reflect_checkpoint` to inspect the saved evidence without a provider. `compare_checkpoint` compares with another pin (`other_checkpoint_id`) or the current revision (with optional explicit `model`). Omission is not permission to use a previous preview. `fork_checkpoint` requires an explicit decision to create a new private notebook; it does not rewind the old one.
+
 Validation or revision failures exit 1, malformed invocation or non-object CLI JSON exits 2. On conflict, read the current revision, compare, then deliberately resubmit. Unknown IDs have no listing or recovery search.

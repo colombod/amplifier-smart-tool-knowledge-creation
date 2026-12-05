@@ -1,6 +1,6 @@
 [project]
 name = "knowledge-creation"
-version = "0.2.0"
+version = "0.3.0"
 description = "Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph"
 readme = "README.md"
 requires-python = ">=3.13"

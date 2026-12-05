@@ -92,7 +92,16 @@ Use `lib.interview(operation, arguments)` for the operations below. `lib.intervi
 - `reason_evidence {domain_id,expected_revision,proposal_ids,focus?,consent:true}` is the optional paid path. It requires an explicitly configured model, current revision, and one to three selected proposals. Only the numbered excerpt text and optional focus go to the provider. The result is another draft for review; a reference to an unknown excerpt is not accepted.
 - `preview_ontology {text}` previews a bounded SST model supplied as YAML or JSON, without reading a path or touching a notebook. Alternatively pass `{example:true}` for synthetic data. The displayed type, direction, grounding tier, quotes and unresolved elements come from the artifact; they are not publisher attestations.
 
-A successful save returns a fresh view. A stale write is rejected without modifying the saved revision. There is a latest diff, not a historical undo log. The server owns the private data directory; callers cannot supply paths.
+### Checkpoints
+
+All checkpoint operations require the private `domain_id`. `read_interview` lists only that notebook's checkpoint summaries; there is no global search.
+
+- `save_checkpoint {domain_id,expected_revision,name,model?}` freezes the saved notebook, working graph and latest diff. Its summary's `revision` is the revision reviewed; `captured_at` is the server's UTC timestamp. Saving increments the live revision once. Model selection is `{text}`, `{example:true}` or `{carried:true}` for a model carried into a fork. Omission means **no model**, even on a fork. There is no replacement or deletion operation.
+- `read_checkpoint {domain_id,checkpoint_id}` returns the immutable summary, snapshot and optional model preview. `reflect_checkpoint {domain_id,checkpoint_id,item_id?}` reports then-available evidence, decisions, gaps and limits. Neither reads newer evidence into the reflection, calls a provider or advances the notebook.
+- `compare_checkpoint {domain_id,checkpoint_id,expected_revision,other_checkpoint_id?,model?}` compares the pin with a second pin or the guarded live head. Select at most one target option. Working diffs include citation-only changes. For two explicit SST versions, `model_comparison` groups added, removed and changed records separately by nodes and edges. Changed records include both versions and changed fields, including grounding. An omitted model is not an empty graph: the SST versions are not comparable.
+- `fork_checkpoint {domain_id,checkpoint_id,expected_revision}` creates a new private notebook at revision 0 with the saved evidence, decisions and any carried model. The original, its later work and its history are untouched; history is not duplicated into the fork. The eight-field handoff does not gain checkpoint metadata, keys, sample data or models.
+
+A successful save returns a fresh view. A stale write is rejected without modifying the saved revision. Only named checkpoints retain history, not every edit. The server owns the private data directory; callers cannot supply paths.
 
 ## Adding a capability
 
