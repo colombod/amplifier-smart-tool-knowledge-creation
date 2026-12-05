@@ -2,9 +2,21 @@
 
 import re
 from typing import Annotated, Any, Literal, Self
+import unicodedata
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
+from pydantic.json_schema import SkipJsonSchema
 
+from knowledge_creation.capabilities.interview import ontology_preview
 from knowledge_creation.schemas import KnowledgeCreationError
 
 Short = Annotated[str, Field(max_length=256)]
@@ -178,6 +190,82 @@ class Reason(Write):
         return value
 
 
+def _true(value: object) -> object:
+    if value is not True:
+        raise ValueError("Supply the boolean true.")
+    return value
+
+
+TrueFlag = Annotated[Literal[True], BeforeValidator(_true)]
+
+
+class ModelText(Input):
+    text: str = Field(min_length=1, max_length=ontology_preview.LIMIT)
+
+
+class ExampleModel(Input):
+    example: TrueFlag
+
+
+class CarriedModel(Input):
+    carried: TrueFlag
+
+
+def _not_null(value: object) -> object:
+    if value is None:
+        raise ValueError("Omit an optional field rather than supplying null.")
+    return value
+
+
+ModelSelection = Annotated[ModelText | ExampleModel | CarriedModel | SkipJsonSchema[None], BeforeValidator(_not_null)]
+
+
+class SaveCheckpoint(Write):
+    name: str = Field(min_length=1, max_length=80)
+    model: ModelSelection = None
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        name = unicodedata.normalize("NFC", value.strip())
+        if not name or len(name) > 80 or any(unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in value):
+            raise ValueError("Use a short nonblank name without control characters.")
+        return name
+
+
+class ReadCheckpoint(Existing):
+    checkpoint_id: ProposalID
+
+
+class AtCheckpoint(Write, ReadCheckpoint):
+    pass
+
+
+class CompareCheckpoint(AtCheckpoint):
+    """Compare to another pin, or to the guarded live revision with only its explicitly selected model."""
+
+    model_config = ConfigDict(json_schema_extra={"not": {"required": ["other_checkpoint_id", "model"]}})
+    other_checkpoint_id: Annotated[ProposalID | SkipJsonSchema[None], BeforeValidator(_not_null)] = None
+    model: ModelSelection = None
+
+    @model_validator(mode="after")
+    def check_target(self) -> Self:
+        if self.other_checkpoint_id is not None:
+            if self.model is not None:
+                raise KnowledgeCreationError(
+                    "Select either another checkpoint or a model for the current revision, not both."
+                )
+            if self.other_checkpoint_id == self.checkpoint_id:
+                raise KnowledgeCreationError(
+                    "Select a different target checkpoint, or omit it to compare with the current revision."
+                )
+        return self
+
+
+class ReflectCheckpoint(ReadCheckpoint):
+    item_id: Annotated[Short | SkipJsonSchema[None], BeforeValidator(_not_null)] = None
+
+
 OPERATIONS: dict[str, type[Input]] = {
     "create_interview": Input,
     "read_interview": Existing,
@@ -189,6 +277,11 @@ OPERATIONS: dict[str, type[Input]] = {
     "save_decision": Decision,
     "inspect_source": Inspect,
     "reason_evidence": Reason,
+    "save_checkpoint": SaveCheckpoint,
+    "read_checkpoint": ReadCheckpoint,
+    "compare_checkpoint": CompareCheckpoint,
+    "reflect_checkpoint": ReflectCheckpoint,
+    "fork_checkpoint": AtCheckpoint,
 }
 
 

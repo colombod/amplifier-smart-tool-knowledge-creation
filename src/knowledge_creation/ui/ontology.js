@@ -60,7 +60,7 @@
     m.append(svg('path',{d:path,stroke:'var(--accent)','stroke-width':1.4,fill:form==='open'?'none':'var(--accent)'}));
     defs.append(m);
   }
-  function render(container, model) {
+  function render(container, model, onSelect) {
     const {nodes,edges} = model;
     const labelById = new Map(nodes.map(n=>[n.id,n.name]));
     const {pos,width,height} = layout(nodes,edges);
@@ -95,6 +95,7 @@
     const entries = new Map(), groups = new Map();
     function inspect(id) {
       const item=entries.get(id);
+      if(onSelect) onSelect(item ? id : '');
       for(const [key,g] of groups) g.setAttribute('aria-pressed',String(key===id));
       selector.value=id;inspector.replaceChildren();inspector.hidden=!item;
       if(!item)return;

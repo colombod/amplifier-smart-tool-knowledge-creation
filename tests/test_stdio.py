@@ -107,12 +107,26 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
         "inspect_source",
         "reason_evidence",
         "preview_ontology",
+        "save_checkpoint",
+        "read_checkpoint",
+        "compare_checkpoint",
+        "reflect_checkpoint",
+        "fork_checkpoint",
     }
     for name, tool in tools.items():
-        read_only = name in {"open_interview", "read_interview", "export_handoff", "inspect_source", "preview_ontology"}
+        read_only = name in {
+            "open_interview",
+            "read_interview",
+            "export_handoff",
+            "inspect_source",
+            "preview_ontology",
+            "read_checkpoint",
+            "compare_checkpoint",
+            "reflect_checkpoint",
+        }
         assert tool["annotations"] == {
             "readOnlyHint": read_only,
-            "destructiveHint": name.startswith("save_"),
+            "destructiveHint": name.startswith("save_") and name != "save_checkpoint",
             "idempotentHint": read_only and name != "inspect_source",
             "openWorldHint": name in {"inspect_source", "reason_evidence"},
         }
@@ -132,14 +146,12 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
     assert resource["uri"] == content["uri"] == _URI
     assert resource["mimeType"] == content["mimeType"] == _MIME
     ui = files("knowledge_creation").joinpath("ui")
-    expected = (
-        ui.joinpath("interview.html")
-        .read_text(encoding="utf-8")
-        .replace(
-            "<!-- ONTOLOGY_SCRIPT -->",
-            "<script>" + ui.joinpath("ontology.js").read_text(encoding="utf-8") + "</script>",
+    expected = ui.joinpath("interview.html").read_text(encoding="utf-8")
+    for name in ("ontology", "working_graph", "checkpoint_panel"):
+        expected = expected.replace(
+            f"<!-- {name.upper()}_SCRIPT -->",
+            "<script>" + ui.joinpath(name + ".js").read_text(encoding="utf-8") + "</script>",
         )
-    )
     assert content["text"] == expected
     assert templates["result"] == {"resourceTemplates": []}
     assert not (tmp_path / "private").exists()

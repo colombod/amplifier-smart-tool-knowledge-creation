@@ -118,6 +118,10 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 .map-card summary {font-size:.88rem}.inspect {padding:.6rem 1rem}.inspect select {margin-top:.3rem}
 #ontology-panel {min-width:0;padding:1rem}#ontology-output {margin:.65rem 0;min-width:0}
 .landing-actions {display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.checkpoint-panel {margin:1rem 0}.checkpoint-panel details {margin:.55rem 0}
+.checkpoint-panel input:not([type=checkbox]),.checkpoint-panel select {max-width:44rem;display:block}
+.checkpoint-panel input[type=checkbox] {width:auto;margin-right:.45rem}
+.checkpoint-panel .plot {margin:.65rem 0}
 @media(max-width:760px){.source-columns,.proposal-grid {grid-template-columns:minmax(0,1fr)}.source-secondary {border:0;border-top:1px solid var(--line);padding:1rem 0 0}}
 @media(max-width:760px){.workspace-grid,.extras {grid-template-columns:minmax(0,1fr)}.workspace-grid {grid-template-areas:"map" "prompt";gap:.65rem}.map-card .plot {min-height:100px;max-height:clamp(115px,21vh,195px)}.plot-empty {padding:1.5rem 0;min-height:0}.graph-head {padding:.55rem .85rem}.graph-head h2 {font-size:1.4rem}.graph-head .section-head {margin:0}.view-switch {padding:.3rem .6rem}.notebook-head {padding:.65rem 0}.notebook-head h1{font-size:1.45rem}.question textarea {min-height:3.5rem;height:4.5rem}}
 @media(max-width:510px){.entry-grid,.cols {grid-template-columns:1fr}.entry-grid {gap:.7rem}.notebook-head {gap:.55rem}.topbar {padding:.7rem 0}.intro {margin:1.65rem 0 1rem}}
@@ -176,7 +180,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
     </div>
   </section>
   <div id="notebook" hidden>
-    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><div class="row"><button type="button" id="open-source">Source assistant</button><span class="count" id="revision"></span></div></header>
+    <header class="notebook-head"><div><span class="eyebrow">Domain discovery / Active notebook</span><h1 id="notebook-title">Untitled interview</h1></div><div class="row"><button type="button" id="open-checkpoints">Pin or review</button><button type="button" id="open-source">Source assistant</button><span class="count" id="revision"></span></div></header>
     <details id="private-panel"><summary>Private interview ID and notebook controls</summary><div><label for="domain-id">Private interview ID</label><div class="row"><input id="domain-id" type="password" readonly autocomplete="off" spellcheck="false"><button type="button" id="reveal-id" aria-pressed="false">Show ID</button></div><p class="helper">Keep this ID somewhere private. Anyone with it and access to this tool's storage can open the notebook.</p><button type="button" id="leave">Return to start</button><div id="leave-warning" class="note" hidden><p>You have unsaved drafts. Leave without saving them?</p><div class="actions"><button id="stay" type="button">Keep editing</button><button type="button" id="discard-leave">Discard drafts and leave</button></div></div></div></details>
     <div class="workspace-grid">
       <section class="card map-card" aria-label="Graph workspace">
@@ -202,6 +206,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
         <details class="review" id="review-panel"><summary>Review saved answers <small id="review-count"></small></summary><div id="review"></div></details>
       </section>
     </div>
+    <div id="checkpoint-work"></div>
     <div id="source-work"></div>
     <div class="extras">
       <section class="card card-body" id="sample-panel" aria-labelledby="sample-heading"><span class="eyebrow">Source material / Optional</span><h2 id="sample-heading">Sample records</h2><p class="sub">Paste a small table with column headers, or a JSON array of records. Use only data you intend to save in this notebook.</p>
@@ -218,6 +223,8 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
   </div>
 </main>
 <!-- ONTOLOGY_SCRIPT -->
+<!-- WORKING_GRAPH_SCRIPT -->
+<!-- CHECKPOINT_PANEL_SCRIPT -->
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -307,7 +314,7 @@ async function run(fn, isSave = false) {
     const text = e.message || 'The operation failed.';
     if (isSave && /conflict|stale|revision.+chang|no completion|before retrying|interrupted|no structured result|unexpected interview state/i.test(text)) blocked = true;
     error(text + (blocked ? ' Your drafts are still here.' : ''), Boolean(state && blocked));
-  } finally { busy = false; lockControls(); }
+  } finally { busy = false; lockControls(); checkpoints.render(); }
 }
 function validated(s, expectedId) {
   if (!obj(s) || typeof s.domain_id !== 'string' || (expectedId && s.domain_id !== expectedId) || !Number.isSafeInteger(s.revision) || s.revision < 0 || !obj(s.answers) || !obj(s.graph) || !Array.isArray(s.graph.nodes) || !Array.isArray(s.graph.edges) || !obj(s.diff) || !['added','changed','removed'].every(k => Array.isArray(s.diff[k])) || !(s.question === null || (obj(s.question) && Object.hasOwn(slots,s.question.key) && s.question.kind === slots[s.question.key][1] && typeof s.question.prompt === 'string'))) {
@@ -317,9 +324,14 @@ function validated(s, expectedId) {
 }
 function clearDrafts() { drafts.clear(); sampleDraft = null; mapDraft = null; editing = null; selected = null; blocked = false; }
 function newView(s, created) {
+  checkpoints.reset(); window.workingGraph.reset('live'); resetOntology();
   launchClosed = true; state = s; clearDrafts(); decisionDrafts.clear(); $('source-work').append($('source-assistant'));
   $('resume-id').value = ''; $('private-panel').open = false; $('review-panel').open = false;
   $('ontology-work').append($('ontology-panel')); switchGraph(false);
+  if (s.carried_model) {
+    window.knowledgeOntology.render($('ontology-output'),s.carried_model);
+    previewInput = {carried:true};
+  }
   $('domain-id').type = 'password'; $('reveal-id').textContent = 'Show ID'; $('reveal-id').setAttribute('aria-pressed','false');
   error(''); show('landing',false); show('notebook',true); show('leave-warning',false); render();
   info(created ? 'Interview created. Keep your private ID to resume later.' : 'Interview resumed.');
@@ -336,6 +348,7 @@ $('reveal-id').onclick = () => {
   if (reveal) { $('domain-id').focus(); $('domain-id').select(); }
 };
 function leave() {
+  checkpoints.reset(); window.workingGraph.reset('live');
   clearSources(); $('source-home').append($('source-assistant'));
   resetOntology();
   clearDrafts(); state = null; $('domain-id').value = ''; $('editor').replaceChildren(); $('review').replaceChildren();
@@ -495,28 +508,7 @@ function sample() {
   }
   $('mapping-label').value = m.label; mappingPreview();
 }
-function svg(tag, attrs = {}, text) {
-  const n = document.createElementNS('http://www.w3.org/2000/svg',tag);
-  for (const [k,v] of Object.entries(attrs)) n.setAttribute(k,String(v)); if (text !== undefined) n.textContent = text; return n;
-}
 const compact = (s,n) => { const chars = [...String(s)]; return chars.length <= n ? s : chars.slice(0,n-3).join('')+'...'; };
-function graphLayout(nodes,edges) {
-  // Keep disconnected notes tidy. Connected components get their own band so unrelated links never cross.
-  const adj = new Map(nodes.map(n=>[n.id,new Set()]));
-  for (const e of edges) if (adj.has(e.from) && adj.has(e.to)) { adj.get(e.from).add(e.to); adj.get(e.to).add(e.from); }
-  const pos = new Map(), seen = new Set(), solo = []; let y = 14;
-  for (const n of nodes) {
-    if (seen.has(n.id)) continue;
-    if (!adj.get(n.id).size) {solo.push(n.id); continue;}
-    const group = [n.id]; seen.add(n.id);
-    for (let i=0;i<group.length;i++) for (const next of adj.get(group[i])) if (!seen.has(next)) {seen.add(next);group.push(next);}
-    if (group.length===1) { pos.set(group[0],{x:230,y:y+65}); y+=107; continue; }
-    const h = group.length === 2 ? 65 : Math.max(125,group.length*27);
-    group.forEach((id,i) => {const a = Math.PI + 2*Math.PI*i/group.length; pos.set(id,{x:230+147*Math.cos(a),y:y+25+h/2+Math.sin(a)*h/2});}); y += h+65;
-  }
-  solo.forEach((id,i) => pos.set(id,{x:i%2 ? 340 : 120,y:y+24+Math.floor(i/2)*48}));
-  return {pos,height:y+Math.ceil(solo.length/2)*48+10};
-}
 function sourceText(s) {
   if (s.kind==='citation') return `${s.source_kind} / ${s.locator}: ${s.excerpt}`;
   if (s.kind==='cell') return `${(s.format || 'sample').toUpperCase()} row ${s.row} / ${s.column}: ${cell(s.value)}`;
@@ -526,7 +518,7 @@ function sourceText(s) {
 }
 function inspect(item, edge, nodes) {
   selected = item ? {id:item.id,edge} : null;
-  for (const g of $('graph').querySelectorAll('[role=button]')) g.setAttribute('aria-pressed',String(item && (edge ? g.dataset.edgeId : g.dataset.nodeId) === item.id || false));
+  for (const g of $('graph').querySelectorAll('[data-node-id],[data-edge-id]')) g.setAttribute('aria-pressed',String(item && (edge ? g.dataset.edgeId : g.dataset.nodeId) === item.id || false));
   const box = $('provenance'); box.replaceChildren(); $('graph-picker').value = item ? `${edge?'edge':'node'}:${item.id}` : '';
   if (!item) {box.append(el('p','Select a note or connection to trace it to an answer or sample row.','helper'));return;}
   box.append(el('h3',item.label || (edge ? 'Connection' : 'Note')));
@@ -537,40 +529,20 @@ function inspect(item, edge, nodes) {
 }
 function drawGraph() {
   const {nodes,edges} = state.graph, byId = new Map(nodes.map(n=>[n.id,n])), byEdge = new Map(edges.map(e=>[e.id,e]));
-  const plot = $('graph'), picker = $('graph-picker'); plot.replaceChildren(); picker.replaceChildren(option('','Choose an item'));
+  const plot = $('graph'), picker = $('graph-picker'); picker.replaceChildren(option('','Choose an item'));
   const hinted = Object.hasOwn(state.answers,'stage2_notes') || state.question?.stage === 2;
   $('graph-title').textContent = hinted ? 'Proposed graph' : 'Working sketch';
-  $('graph-help').textContent = hinted ? 'Interview hints and sample observations, not an approved model.' : 'Your words and records, without assigning types to them.';
+  $('graph-help').textContent = 'Saved answers, tentative hints and mapped sample records. A described activity or connection is not proof that it ran.';
   $('graph-count').textContent = `${nodes.length} nodes / ${edges.length} links`; show('picker-wrap',Boolean(nodes.length));
   const select = (item,edge) => { inspect(item,edge,byId); $('evidence-drawer').open=Boolean(item); };
-  picker.onchange = () => { const [kind, ...parts] = picker.value.split(':'); const edge = kind==='edge'; select((edge?byEdge:byId).get(parts.join(':')),edge); };
-  if (!nodes.length) {plot.append(el('p','Save an answer or map sample columns to begin the sketch.','plot-empty')); select(null,false);return;}
-  const {pos,height} = graphLayout(nodes,edges), drawing = svg('svg',{viewBox:`0 0 460 ${height}`,role:'group','aria-label':'Interactive evidence sketch'});
-  const defs = svg('defs'); const marker = svg('marker',{id:'head',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'}); marker.append(svg('path',{d:'M0,0L8,4L0,8Z',fill:'var(--muted)'})); defs.append(marker); drawing.append(defs);
-  function group(item,isEdge) {
-    const label = isEdge ? `Link: ${byId.get(item.from)?.label} / ${item.label} / ${byId.get(item.to)?.label}` : `Node: ${item.label}`;
-    const g = svg('g',{role:'button',tabindex:0,'aria-label':label,'aria-pressed':'false',[isEdge?'data-edge-id':'data-node-id']:item.id});
-    g.append(svg('title',{},label)); g.onclick=()=>select(item,isEdge); g.onkeydown=e=>{if (e.key==='Enter' || e.key===' ') {e.preventDefault();select(item,isEdge);}};
-    picker.add(option(`${isEdge?'edge':'node'}:${item.id}`,label)); return g;
+  for (const n of nodes) picker.add(option('node:'+n.id,`Node: ${n.label}`));
+  for (const e of edges) picker.add(option('edge:'+e.id,`Link: ${byId.get(e.from)?.label} / ${e.label} / ${byId.get(e.to)?.label}`));
+  function draw() {
+    window.workingGraph.render({plot,nodes,edges,diff:state.diff,scope:'live',selectedId:selected,
+      onSelect:(item,edge,meta) => { if (meta?.user) select(item,edge); }});
   }
-  function endpoint(p, toward) { const dx=toward.x-p.x,dy=toward.y-p.y; const scale=1/Math.max(Math.abs(dx)/65,Math.abs(dy)/16,1); return {x:p.x+dx*scale,y:p.y+dy*scale}; }
-  const pairs = new Map();
-  for (const e of edges) { const key=JSON.stringify([e.from,e.to].sort()); if(!pairs.has(key)) pairs.set(key,[]); pairs.get(key).push(e.id); }
-  for (const e of edges) {
-    const a=pos.get(e.from), b=pos.get(e.to); if (!a || !b) continue;
-    const g=group(e,true), pair=pairs.get(JSON.stringify([e.from,e.to].sort())), i=pair.indexOf(e.id);
-    let d,x,y;
-    if(e.from===e.to) {const lift=38+i*12; d=`M${a.x-25},${a.y-16} C${a.x-70},${a.y-lift-26} ${a.x+70},${a.y-lift-26} ${a.x+25},${a.y-16}`; x=a.x; y=a.y-lift-6;}
-    else {
-      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),bend=(i-(pair.length-1)/2)*64*(e.from < e.to ? 1 : -1);
-      const ctrl={x:(a.x+b.x)/2-dy/len*bend,y:(a.y+b.y)/2+dx/len*bend},s=endpoint(a,ctrl),t=endpoint(b,ctrl);
-      d=`M${s.x},${s.y} Q${ctrl.x},${ctrl.y} ${t.x},${t.y}`; x=(s.x+2*ctrl.x+t.x)/4;y=(s.y+2*ctrl.y+t.y)/4;
-    }
-    const label=compact(e.label,16),w=Math.max(27,label.length*6.4+10);
-    g.append(svg('path',{class:'edge-hit',d}),svg('path',{class:'edge-line',d,'marker-end':'url(#head)'}),svg('rect',{class:'edge-chip',x:x-w/2,y:y-9,width:w,height:18,rx:6}),svg('text',{class:'edge-label',x,y:y+3.5,'text-anchor':'middle'},label)); drawing.append(g);
-  }
-  for (const n of nodes) {const p=pos.get(n.id),g=group(n,false); g.append(svg('rect',{class:'node-box',x:p.x-64,y:p.y-15,width:128,height:30,rx:8}),svg('text',{class:'node-label',x:p.x,y:p.y+4,'text-anchor':'middle'},compact(n.label,16))); drawing.append(g);}
-  plot.append(drawing); const edge=selected?.edge; select((edge?byEdge:byId).get(selected?.id),Boolean(edge));
+  picker.onchange = () => { const [kind,...parts] = picker.value.split(':'); const edge = kind==='edge'; select((edge?byEdge:byId).get(parts.join(':')),edge); draw(); };
+  const edge = Boolean(selected?.edge); inspect((edge?byEdge:byId).get(selected?.id),edge,byId); draw();
 }
 function diff() {
   const box=$('diff'), d=state.diff, keys=['added','removed','changed']; box.replaceChildren(); const details=el('details'),summary=el('summary');
@@ -589,7 +561,7 @@ $('export-handoff').onclick = () => run(async () => {
 $('select-handoff').onclick = () => { $('handoff-json').focus(); $('handoff-json').select(); info('JSON selected. Use your copy command to take it to the starter.'); };
 function render() {
   $('notebook-title').textContent=state.answers.domain || 'Untitled interview'; $('revision').textContent=`Revision ${state.revision}`; $('domain-id').value=state.domain_id;
-  question(); review(); sample(); drawGraph(); diff(); sourceView(); show('handoff-output',false); $('handoff-json').value='';
+  question(); review(); sample(); drawGraph(); diff(); sourceView(); checkpoints.render(); show('handoff-output',false); $('handoff-json').value='';
 }
 // Launch notifications have no notebook ID. Only the opening pair can supply a draft.
 const resourceUri = 'ui://knowledge-creation/interview.html';
@@ -847,24 +819,27 @@ function sourceView() {
   sourceMode();renderSeed();decisionView();reasonView();
 }
 sourceView();
-let ontologyRead=0, ontologyReading=false;
+let ontologyRead=0, ontologyReading=false, previewInput=null;
 const ontologyLimit=64*1024;
 function switchGraph(ontology) {
   show('sketch-view',!ontology);show('ontology-panel',ontology);
   $('view-ontology').setAttribute('aria-pressed',String(ontology));$('view-sketch').setAttribute('aria-pressed',String(!ontology));
 }
 function resetOntology() {
+  previewInput=null;
   ontologyRead++;ontologyReading=false;$('ontology-text').value='';$('ontology-file').value='';$('ontology-output').replaceChildren();
   $('ontology-import').open=false;switchGraph(false);
 }
 function previewOntology(example) {
   return run(async()=>{
+    invalidatePreview();
     const text=$('ontology-text').value;
     if (!example && (ontologyReading || !text.trim() || utf8.encode(text).length>ontologyLimit)) throw new Error('Wait for the selected file or paste a nonempty YAML or JSON document of at most 64 KiB.');
     if (!window.knowledgeOntology?.render) throw new Error('The ontology renderer is missing from this app resource. Reopen the packaged tool.');
     const preview=await call('preview_ontology',example?{example:true}:{text});
     const output=$('ontology-output');output.replaceChildren();
     window.knowledgeOntology.render(output,preview);
+    previewInput=example?{example:true}:{text};
     if (!blocked) error('');info(example?'Synthetic ontology example. No notebook data was used or changed.':'Ontology preview ready. No notebook data was changed.');
   });
 }
@@ -874,8 +849,12 @@ $('landing-ontology').onclick=()=>{$('ontology-home').append($('ontology-panel')
 $('landing-source').onclick=()=>{$('source-heading').focus();};
 $('ontology-example').onclick=()=>void previewOntology(true);
 $('preview-ontology').onclick=()=>void previewOntology(false);
-$('ontology-text').oninput=()=>{ontologyRead++;ontologyReading=false;$('ontology-file').value='';};
+function invalidatePreview() {
+  previewInput=null; $('ontology-output').replaceChildren(); checkpoints.render();
+}
+$('ontology-text').oninput=()=>{ontologyRead++;ontologyReading=false;$('ontology-file').value='';invalidatePreview();};
 $('ontology-file').onchange=async()=>{
+  invalidatePreview();
   const file=$('ontology-file').files[0], token=++ontologyRead;if (!file) {ontologyReading=false;return;}ontologyReading=true;
   try {
     if (!file.size || file.size>ontologyLimit) throw new Error('Choose a nonempty ontology document of at most 64 KiB.');
@@ -885,9 +864,23 @@ $('ontology-file').onchange=async()=>{
   } catch(e) {if(token===ontologyRead){$('ontology-file').value='';error(e instanceof TypeError?'Could not decode the ontology as UTF-8 text.':e.message,Boolean(state && blocked));}}
   finally {if(token===ontologyRead)ontologyReading=false;}
 };
+const checkpoints = window.checkpointPanel.mount($('checkpoint-work'),{
+  call,run,getView:()=>state,getPreview:()=>previewInput,isBlocked:()=>blocked,
+  applySaved:view=>{state=validated(view,state.domain_id); render();},
+  applyFork:view=>{
+    clearSources(); newView(validated(view),true);
+    const title=$('notebook-title'); title.tabIndex=-1; requestAnimationFrame(()=>title.focus());
+  },
+  setReview:active=>{
+    // Hide the entire live surface, including its title and source assistant, not just the editor.
+    for (const section of $('notebook').children) if (section.id!=='checkpoint-work') section.hidden=active;
+    info('');
+  }
+});
+$('open-checkpoints').onclick=()=>$('checkpoint-heading').focus();
 async function connect() {
   if (!isEmbedded) throw new Error('Open this notebook from the Knowledge Creation MCP App launcher. No interview has been opened.');
-  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.2.0'},appCapabilities:{},protocolVersion:protocol});
+  const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.3.0'},appCapabilities:{},protocolVersion:protocol});
   if (hello?.protocolVersion!==protocol) throw new Error('The host did not negotiate the supported MCP Apps protocol. Reopen with a compatible host.');
   canMessage = obj(hello.hostCapabilities?.message?.text);
   if (hello.hostContext?.toolInfo?.tool?.name && hello.hostContext.toolInfo.tool.name !== 'open_interview') launchClosed = true;

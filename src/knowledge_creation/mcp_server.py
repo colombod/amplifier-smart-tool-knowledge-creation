@@ -28,8 +28,22 @@ _DESCRIPTIONS = {
     "save_decision": "Explicitly reject a proposal, or accept its original or human-edited value at the current revision.",
     "reason_evidence": "With explicit consent, send excerpts from selected proposals and an optional focus to the operator-configured model for one paid analysis. Does not save its suggestions.",
     "preview_ontology": "Preview a supplied Knowledge Designer SST model or labeled synthetic example without creating a notebook, classifying, approving, or publishing.",
+    "save_checkpoint": "Pin the named saved revision, its working graph and optionally an explicitly selected SST model.",
+    "read_checkpoint": "Inspect one immutable checkpoint in this private notebook without altering the current revision.",
+    "compare_checkpoint": "Compare a pin to another pin or the current guarded revision. Report changes to working evidence and, only with two explicit models, SST nodes, relationships and grounding.",
+    "reflect_checkpoint": "Inspect the evidence and limitations of a checkpoint locally, without a model or network call.",
+    "fork_checkpoint": "Explicitly continue from a checkpoint in an independent private notebook; do not rewind the original.",
 }
-_READ_ONLY = {_LAUNCH, "read_interview", "export_handoff", "inspect_source", "preview_ontology"}
+_READ_ONLY = {
+    _LAUNCH,
+    "read_interview",
+    "export_handoff",
+    "inspect_source",
+    "preview_ontology",
+    "read_checkpoint",
+    "compare_checkpoint",
+    "reflect_checkpoint",
+}
 _RESOURCE = {"uri": APP_URI, "name": "Knowledge Creation interview", "mimeType": APP_MIME}
 
 type Object = dict[str, Any]
@@ -56,7 +70,7 @@ def _tools() -> list[Object]:
             "inputSchema": schemas[name],
             "annotations": {
                 "readOnlyHint": name in _READ_ONLY,
-                "destructiveHint": name.startswith("save_"),
+                "destructiveHint": name.startswith("save_") and name != "save_checkpoint",
                 "idempotentHint": name in _READ_ONLY and name != "inspect_source",
                 "openWorldHint": name in {"inspect_source", "reason_evidence"},
             },
@@ -97,12 +111,13 @@ def _read_resource(params: Object) -> Object:
     # Never convert the request URI to a path, even for a ui:// resource.
     ui = files("knowledge_creation").joinpath("ui")
     html = ui.joinpath("interview.html").read_text(encoding="utf-8")
-    script = ui.joinpath("ontology.js").read_text(encoding="utf-8")
-    marker = "<!-- ONTOLOGY_SCRIPT -->"
-    if html.count(marker) != 1 or "</script" in script.lower():
-        raise RpcError(-32603, "Incomplete or invalid packaged app assets. Reinstall the tool.")
     # Only executable assets inside the wheel are inlined, never interview data or imported model text.
-    html = html.replace(marker, f"<script>{script}</script>")
+    for name in ("ontology", "working_graph", "checkpoint_panel"):
+        marker = f"<!-- {name.upper()}_SCRIPT -->"
+        script = ui.joinpath(name + ".js").read_text(encoding="utf-8")
+        if html.count(marker) != 1 or "</script" in script.lower():
+            raise RpcError(-32603, "Incomplete or invalid packaged app assets. Reinstall the tool.")
+        html = html.replace(marker, f"<script>{script}</script>")
     if len(html.encode("utf-8")) > MAX_RESPONSE_BYTES:
         raise RpcError(-32603, "The packaged interview app is too large.")
     return {"contents": [{"uri": APP_URI, "mimeType": APP_MIME, "text": html}]}
@@ -170,6 +185,9 @@ class _Session:
         ident = request["id"]
         if type(ident) not in (str, int):
             return _error(None, -32600, "Request id must be a string or integer.")
+        # Bound the encoded envelope before dispatch: a committed pin or fork must fit its acknowledgement.
+        if len(json.dumps(ident, ensure_ascii=True)) > MAX_REQUEST_BYTES:
+            return _error(None, -32600, "Use a shorter request id. No operation was performed.")
         if not isinstance(params, dict):
             return _error(ident, -32602, "MCP request parameters must be an object.")
         try:

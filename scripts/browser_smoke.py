@@ -48,6 +48,7 @@ TOOLS = {
     "export_handoff",
 }
 SOURCE_TOOLS = {"inspect_source", "save_seed", "save_decision", "reason_evidence"}
+PIN_TOOLS = {"save_checkpoint", "read_checkpoint", "reflect_checkpoint", "compare_checkpoint", "fork_checkpoint"}
 HANDOFF: dict[str, Any] = {
     "domain": "Practice crate library",
     "intent": "Find a crate by its shelf mark",
@@ -215,7 +216,7 @@ async def mount(
     )
     await rpc.send({"method": "notifications/initialized"})
     catalog = {t["name"]: t for t in (await rpc.request("tools/list", {}))["tools"]}
-    assert set(catalog) in (TOOLS, TOOLS | SOURCE_TOOLS, TOOLS | SOURCE_TOOLS | {"preview_ontology"}), list(catalog)
+    assert set(catalog) == TOOLS | SOURCE_TOOLS | {"preview_ontology"} | PIN_TOOLS, list(catalog)
     allowed = {name for name, tool in catalog.items() if tool["_meta"]["ui"]["visibility"] == ["app"]}
     assert allowed == catalog.keys() - {"open_interview"}
     uri = catalog["open_interview"]["_meta"]["ui"]["resourceUri"]

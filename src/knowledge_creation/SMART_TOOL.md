@@ -1,7 +1,7 @@
 ---
 smart_tool_format: 1
 name: knowledge-creation
-version: 0.2.0
+version: 0.3.0
 description: >-
   Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
 use_cases:
@@ -9,6 +9,8 @@ use_cases:
     Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
   - >-
     Inspect public GitHub documentation or selected text, review cited proposals, and ask for a focused follow-up
+  - >-
+    Pin the interview and its graph, compare the evidence across revisions, or continue separately from a checkpoint
 platforms:
   - linux
   - macos
