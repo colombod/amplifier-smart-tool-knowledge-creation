@@ -226,6 +226,10 @@ ModelSelection = Annotated[
 ]
 
 
+class SaveNotebookModel(Write):
+    model: ModelText | DialectText | ExampleModel
+
+
 class SaveCheckpoint(Write):
     name: str = Field(min_length=1, max_length=80)
     model: ModelSelection = None
@@ -354,6 +358,7 @@ OPERATIONS: dict[str, type[Input]] = {
     "inspect_source": Inspect,
     "reason_evidence": Reason,
     "save_checkpoint": SaveCheckpoint,
+    "save_notebook_model": SaveNotebookModel,
     "read_checkpoint": ReadCheckpoint,
     "compare_checkpoint": CompareCheckpoint,
     "reflect_checkpoint": ReflectCheckpoint,

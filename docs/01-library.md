@@ -146,6 +146,14 @@ The original server precedent uses its **own** vocabulary: `Iteration HAS_TOOL_C
 
 Run `python scripts/reviewed_example.py` with the installed wheel's Python to print a synthetic reviewed build-check companion. It uses a new temporary notebook, checks the revision and environment, and leaves an unmet local criterion explicit.
 
+### Portable notebooks
+
+`lib.export_notebook(domain_id: str) -> bytes` returns the complete saved notebook in deterministic UTF-8 JSON. **Treat it as private plaintext.** Use `lib.open_notebook(data: bytes) -> dict` to validate the file and create a fresh private copy. It returns the normal interview view. Two opens of the same export yield different keys and identical re-exports until edited. Use the existing checkpoint operations on either copy. Invalid or unsupported files raise `KnowledgeCreationError` without replacing an existing notebook.
+
+`save_notebook_model {domain_id,expected_revision,model}` explicitly saves a loaded `{text}`, `{dialect_text}` or `{example:true}` as the head's carried model. It updates the live revision, not any pin. An unsubmitted editor draft is never a saved model.
+
+See the [v1 contract](../src/knowledge_creation/capabilities/interview/notebook-format.md) for the wire shape, limits, and privacy boundary.
+
 ## Adding a capability
 
 A capability's code goes in `knowledge_creation/capabilities/<name>/`, with its prompts, templates, and its own `SKILL.md` beside it, named on its row in `core/skill.py` `CAPABILITIES`, and `lib.py` gets a facade function that imports it and is the only caller of it.

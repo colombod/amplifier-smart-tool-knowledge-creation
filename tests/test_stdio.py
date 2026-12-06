@@ -101,6 +101,12 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
         "save_evidence_note",
         "save_evidence_review",
         "export_evidence",
+        "save_notebook_model",
+        "export_notebook_chunk",
+        "open_notebook_begin",
+        "open_notebook_chunk",
+        "open_notebook_finish",
+        "open_notebook_cancel",
         "read_interview",
         "save_answer",
         "save_sample",
@@ -124,6 +130,7 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
             "read_interview",
             "export_handoff",
             "export_evidence",
+            "export_notebook_chunk",
             "inspect_source",
             "preview_ontology",
             "project_rule",
@@ -161,6 +168,7 @@ def test_exact_catalog_public_launcher_and_fixed_packaged_resource(tmp_path: Pat
         "playground_engine",
         "playground_panel",
         "evidence_panel",
+        "notebook_file",
     ):
         expected = expected.replace(
             f"<!-- {name.upper()}_SCRIPT -->",

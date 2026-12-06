@@ -33,3 +33,4 @@ jobs:
           uv run --no-project "$GITHUB_WORKSPACE/scripts/network_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"
           uv run --no-project "$GITHUB_WORKSPACE/scripts/playground_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"
           uv run --no-project "$GITHUB_WORKSPACE/scripts/evidence_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"
+          uv run --no-project "$GITHUB_WORKSPACE/scripts/notebook_browser_smoke.py" --binary "$RUNNER_TEMP/installed/bin/knowledge-creation-mcp"

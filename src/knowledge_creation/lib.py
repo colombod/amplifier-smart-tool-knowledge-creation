@@ -9,6 +9,16 @@ from knowledge_creation.schemas import Manifest
 
 def interview(operation: str, arguments: dict) -> dict:
     """Create, read, revise or export a private domain. The returned object is a new snapshot."""
+    if operation in {
+        "export_notebook_chunk",
+        "open_notebook_begin",
+        "open_notebook_chunk",
+        "open_notebook_finish",
+        "open_notebook_cancel",
+    }:
+        from knowledge_creation.capabilities.interview import notebook_transfer
+
+        return notebook_transfer.call(operation, arguments)
     if operation == "project_rule":
         from knowledge_creation.capabilities.interview import playground
 
@@ -29,14 +39,36 @@ def interview(operation: str, arguments: dict) -> dict:
 
 def interview_schemas() -> dict[str, dict]:
     """Return the strict JSON input schemas for all interview operations, without opening storage."""
-    from knowledge_creation.capabilities.interview import inputs, ontology_preview, playground
+    from knowledge_creation.capabilities.interview import inputs, notebook_transfer, ontology_preview, playground
 
     return {
         "open_interview": inputs.Launch.model_json_schema(),
         "preview_ontology": ontology_preview.schema(),
         "project_rule": playground.schema(),
         **inputs.schemas(),
+        **notebook_transfer.schemas(),
     }
+
+
+def export_notebook(domain_id: str) -> bytes:
+    """Explicit full plaintext export. Includes private saved content and all review states, not a share-safe handoff."""
+    from knowledge_creation.capabilities.interview import notebook
+
+    return notebook.export_notebook(domain_id)
+
+
+def notebook_byte_limit() -> int:
+    """Maximum length to read from a user-selected notebook file, in bytes."""
+    from knowledge_creation.capabilities.interview import notebook
+
+    return notebook.MAX_NOTEBOOK_BYTES
+
+
+def open_notebook(data: bytes) -> dict:
+    """Validate a portable notebook and open it locally under a new private key. Never overwrites a notebook."""
+    from knowledge_creation.capabilities.interview import notebook
+
+    return notebook.open_notebook(data)
 
 
 def load_manifest() -> Manifest:

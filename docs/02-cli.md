@@ -34,6 +34,16 @@ For a headless rule preview, pipe the [rule and records](01-library.md#rule-play
 
 For a target-first interview, pipe the source key, revision, pin ID and target name to `knowledge-creation interview derive_interview`. Read [Deriving from an existing source](01-library.md#deriving-from-an-existing-source) for the dialect format, mixed evidence selection, review and separate export.
 
+### Portable notebook files
+
+```bash
+# private-key.json contains {"domain_id":"..."} locally. Do not put the key on the command line.
+knowledge-creation interview export_notebook --file study.sst-notebook.json <private-key.json
+knowledge-creation interview open_notebook --file study.sst-notebook.json
+```
+
+The first command creates a **new** plaintext file, warns on stderr, and reports the byte count on stdout. The second reads the local file and prints a fresh view including its **new private resume key**. Both support full multi-pin notebooks without passing a large JSON argument through stdin. Paths are used by the local CLI only, never by the MCP server.
+
 ## MCP stdio
 
 `knowledge-creation-mcp` takes no arguments and serves the same operations. Only `open_interview` is model-visible. It reads and writes newline-delimited MCP JSON-RPC on stdio; it does not listen on a network port. Use the interactive App in a compatible MCP host, not the CLI terminal, for the visual interview.

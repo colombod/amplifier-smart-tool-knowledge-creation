@@ -7,6 +7,7 @@ from pathlib import Path
 import secrets
 import sqlite3
 import stat
+import tempfile
 from typing import Any
 
 from knowledge_creation.capabilities.interview import checkpoints, dialogue, evidence, inputs, review, sample
@@ -58,6 +59,35 @@ def _view(ident: str, state: dict, pins: list[dict], carried: dict | None) -> di
     }
 
 
+def _new_database(path: Path, state: dict, pins: list[dict], carried: dict | None) -> None:
+    # Publish only a closed, committed database. A collision must never overwrite another notebook.
+    with tempfile.NamedTemporaryFile(dir=path.parents[0], suffix=".tmp", delete_on_close=False) as scratch:
+        scratch.close()
+        staged = Path(scratch.name)
+        _private(staged, directory=False)
+        with closing(sqlite3.connect(staged.as_uri() + "?mode=rw", timeout=5, uri=True)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "CREATE TABLE interview (revision INTEGER NOT NULL, document TEXT NOT NULL, diff TEXT NOT NULL, graph TEXT NOT NULL, carried_model TEXT)"
+            )
+            db.execute(
+                "INSERT INTO interview VALUES(?,?,?,?,?)",
+                (
+                    state["revision"],
+                    json.dumps(checkpoints.document(state)),
+                    json.dumps(state["diff"]),
+                    json.dumps(state["graph"]),
+                    json.dumps(carried) if carried is not None else None,
+                ),
+            )
+            checkpoints.restore(db, pins)
+        if os.name == "nt":
+            # Windows rename is exclusive; POSIX rename could replace an existing notebook.
+            staged.rename(path)
+        else:
+            path.hardlink_to(staged)
+
+
 def _create(
     root: Path, doc: dict, graph: dict, carried: dict | None, source: tuple[dict, dict, dict | None] | None = None
 ) -> dict:
@@ -77,29 +107,9 @@ def _create(
     evidence.refresh(owner, 0, doc, graph, checkpoints.preview(carried))
     path = root / f"{ident}.sqlite3"
     diff = sample.diff(graph, graph)
-    result = _bounded(_view(ident, checkpoints.snapshot(0, doc, graph, diff), [], carried))
-    # Reserve exclusively before claiming cleanup ownership. A collision must never unlink another notebook.
-    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    try:
-        os.close(fd)
-        _private(path, directory=False)
-        with closing(sqlite3.connect(path.as_uri() + "?mode=rw", timeout=5, uri=True)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            db.execute(
-                "CREATE TABLE interview (revision INTEGER NOT NULL, document TEXT NOT NULL, diff TEXT NOT NULL, graph TEXT NOT NULL, carried_model TEXT)"
-            )
-            db.execute(
-                "INSERT INTO interview VALUES(0,?,?,?,?)",
-                (
-                    json.dumps(doc),
-                    json.dumps(diff),
-                    json.dumps(graph),
-                    json.dumps(carried) if carried is not None else None,
-                ),
-            )
-    except BaseException:
-        path.unlink(missing_ok=True)
-        raise
+    state = checkpoints.snapshot(0, doc, graph, diff)
+    result = _bounded(_view(ident, state, [], carried))
+    _new_database(path, state, [], carried)
     return result
 
 
@@ -185,9 +195,22 @@ def _existing(db: sqlite3.Connection, root: Path, op: str, args: dict) -> dict:
     owner = evidence.scope(ident)
     evidence.defaults(owner, rev, doc, old, checkpoints.preview(carried))
     previous = json.loads(row["diff"])
+    if op == "export_notebook":
+        entries = []
+        for pin in pins:
+            _, frozen, model = checkpoints.load(db, pin["id"])
+            entries.append({"checkpoint": pin, "snapshot": frozen, "model": model})
+        return {"head": {"snapshot": checkpoints.snapshot(rev, doc, old, previous), "model": carried}, "pins": entries}
     if op == "read_interview":
         return _bounded(_view(ident, checkpoints.snapshot(rev, doc, old, previous), pins, carried))
-    if op == "save_checkpoint":
+    if op == "save_notebook_model":
+        carried = checkpoints.select_model(args["model"], None)
+        graph = old
+        evidence.refresh(owner, rev + 1, doc, graph, checkpoints.preview(carried))
+        if "carried_model" not in columns:
+            db.execute("ALTER TABLE interview ADD COLUMN carried_model TEXT")
+        db.execute("UPDATE interview SET carried_model=?", (json.dumps(carried),))
+    elif op == "save_checkpoint":
         model = checkpoints.select_model(args.get("model"), carried)
         frozen = checkpoints.snapshot(rev, doc, old, previous)
         # Plain notebooks need only the existing snapshot: its saved graph and rows already carry the source.

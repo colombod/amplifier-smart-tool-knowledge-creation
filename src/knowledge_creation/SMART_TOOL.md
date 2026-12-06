@@ -1,7 +1,7 @@
 ---
 smart_tool_format: 1
 name: knowledge-creation
-version: 0.5.0
+version: 0.6.0
 description: >-
   Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
 use_cases:
@@ -11,6 +11,8 @@ use_cases:
     Inspect public GitHub documentation or selected text, review cited proposals, and ask for a focused follow-up
   - >-
     Pin the interview and its graph, compare the evidence across revisions, or continue separately from a checkpoint
+  - >-
+    Download a complete private notebook file and open an independent copy, preserving its pins and decisions
   - >-
     Test a relationship rule against saved evidence and see which witnesses support a hypothetical link
   - >-
@@ -54,19 +56,22 @@ repository's `docs/01-library.md` and `docs/02-cli.md` carry the rest.
 
 ## Install
 
+Requires Python 3.13 or later. In Unified's **Smart Tools**, search the catalog for `knowledge-creation`, inspect the source and revision if listed, install and connect the local stdio server, then open `open_interview` with `{}`. If unlisted, use the reviewed Git source below and register `knowledge-creation-mcp` (no arguments) in a trusted MCP Apps host.
+
+`npx skills add microsoft/amplifier-smart-tools` installs the optional shared discovery skill. `npx skills add colombod/amplifier-smart-tool-knowledge-creation --skill knowledge-creation` installs [this tool's workflow guide](https://github.com/colombod/amplifier-smart-tool-knowledge-creation/blob/main/skills/knowledge-creation/SKILL.md). Neither installs the executable.
+
 ```bash
-# as a CLI
-uv tool install git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation
+# Replace REVIEWED_REF with the inspected tag or full commit.
+uv tool install --python 3.13 'knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation.git@REVIEWED_REF'
 
 # as a library, from another project
-uv add "knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation"
+uv add "knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation.git@REVIEWED_REF"
 
 # once, without installing
-uvx --from git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation knowledge-creation --help
+uvx --from 'git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation.git@REVIEWED_REF' knowledge-creation --help
 ```
 
-Verify with `knowledge-creation manifest`, which needs no credentials. To upgrade, run
-`uv tool upgrade knowledge-creation`.
+Verify `knowledge-creation --version`, `knowledge-creation manifest` and `knowledge-creation interview --schemas` without credentials. To change a pin, repeat the install with `--reinstall` and the new reviewed ref.
 
 ## Prerequisites
 

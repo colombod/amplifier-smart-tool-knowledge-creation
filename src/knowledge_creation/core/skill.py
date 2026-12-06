@@ -18,6 +18,10 @@ CAPABILITIES = (
         "Conduct, revise and export a private domain interview. Only optional excerpt reasoning uses a model.",
         model_backed=True,
         skill="capabilities/interview/SKILL.md",
+        resources=(
+            "capabilities/interview/notebook-format.md",
+            "capabilities/interview/examples/library-returns.sst-notebook.json",
+        ),
     ),
     Capability("manifest", "Print the tool's manifest as JSON.", model_backed=False, skill="core/manifest.md"),
 )
