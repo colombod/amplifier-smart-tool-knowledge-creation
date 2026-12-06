@@ -22,6 +22,12 @@ _DESCRIPTIONS = {
     "save_evidence_note": "Submit a pending comment, clarification question or written answer with selected raw witnesses, nodes and edges. Does not accept an answer or modify the handoff.",
     "save_evidence_review": "Record the curator's explicit decision about a pending evidence note. Accepting the note is not verification of its claims.",
     "export_evidence": "Return the versioned companion with accepted notes and their cited evidence, not the eight-field discovery handoff.",
+    "save_notebook_model": "Explicitly save a validated model with the current head. Does not alter any checkpoint.",
+    "export_notebook_chunk": "Read part of the complete local plaintext notebook for an explicit file download, including all reviews.",
+    "open_notebook_begin": "Start staging a bounded local notebook file. This does not create or open the notebook.",
+    "open_notebook_chunk": "Stage one ordered chunk of the chosen file. Never accepts a filesystem path.",
+    "open_notebook_finish": "Validate the complete staged file and open it under a fresh private key without replacing any notebook.",
+    "open_notebook_cancel": "Discard this unfinished private notebook transfer.",
     "read_interview": "Read the current interview for a private resume key.",
     "save_answer": "Save or revise an interview answer at the specified revision.",
     "save_sample": "Replace the small sample and reset its mapping at the specified revision.",
@@ -44,6 +50,7 @@ _READ_ONLY = {
     "read_interview",
     "export_handoff",
     "export_evidence",
+    "export_notebook_chunk",
     "inspect_source",
     "preview_ontology",
     "project_rule",
@@ -126,6 +133,7 @@ def _read_resource(params: Object) -> Object:
         "playground_engine",
         "playground_panel",
         "evidence_panel",
+        "notebook_file",
     ):
         marker = f"<!-- {name.upper()}_SCRIPT -->"
         script = ui.joinpath(name + ".js").read_text(encoding="utf-8")

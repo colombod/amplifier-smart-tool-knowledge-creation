@@ -42,6 +42,10 @@ main {max-width:1280px;margin:auto;padding:0 clamp(14px,3vw,40px) 2.5rem}
 .badge,.eyebrow,.folio,.count {font:600 .71rem/1.5 var(--mono);letter-spacing:.075em;text-transform:uppercase}
 .badge,.count {border:1px solid var(--line);border-radius:99px;padding:.2rem .6rem;letter-spacing:.035em}
 .badge {color:var(--muted)} .badge.ready {color:var(--accent);background:var(--tint);border-color:transparent}
+#notebook-file-panel {max-width:60rem;margin:1rem 0}
+#notebook-file-panel p {max-width:78ch;margin:.45rem 0}
+#notebook-file-panel a {color:var(--accent);font-weight:650}
+#notebook-file-panel textarea {font-family:var(--mono);font-size:.85rem}
 .eyebrow,.folio {display:block;color:var(--accent)} .folio {color:var(--muted)}
 h1,h2,h3,h4,p {margin:0}
 h1,h2 {font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-height:1.15}
@@ -178,10 +182,40 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 <main>
   <header class="topbar">
     <div class="brand"><svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" stroke="currentColor"/><path d="m8 21 6-12 10 6-7 9-9-3" stroke="currentColor" stroke-width="1.5"/><g fill="currentColor"><circle cx="8" cy="21" r="2.4"/><circle cx="14" cy="9" r="2.4"/><circle cx="24" cy="15" r="2.4"/><circle cx="17" cy="24" r="2.4"/></g></svg> Knowledge Creation</div>
-    <span class="badge" id="connection">Connecting</span>
+    <div class="row"><nav class="row" id="notebook-file-actions" aria-label="Notebook files"><button type="button" id="open-notebook" aria-controls="notebook-file-panel" aria-expanded="false" disabled>Open notebook</button><button type="button" id="download-notebook" aria-controls="notebook-file-panel" aria-expanded="false" hidden disabled>Download notebook</button></nav><span class="badge" id="connection">Connecting</span></div>
   </header>
   <div class="banner" id="error" role="alert" tabindex="-1" hidden><span id="error-message"></span><button type="button" id="refresh-state" hidden>Read latest and keep drafts</button></div>
   <p role="status" id="status"></p>
+  <section id="notebook-file-panel" class="card card-body" aria-label="Portable notebook file" hidden>
+    <div id="notebook-import" hidden>
+      <span class="eyebrow">Notebook file / Independent copy</span><h2 id="notebook-import-title" tabindex="-1">Open notebook</h2>
+      <p>Choose a <code>.sst-notebook.json</code> file, or paste its full JSON below. Opening creates a notebook with a new private ID. It does not change the file or overwrite the original notebook.</p>
+      <p class="note helper">Use a trusted host: it receives the file contents and may retain them in tool history. Save any drafts you want to keep before switching. Only a successful open clears this view's drafts.</p>
+      <label for="notebook-file">Notebook file (up to 128 MiB)</label><input type="file" id="notebook-file" accept=".sst-notebook.json,.json,application/json">
+      <div class="actions"><button type="button" id="open-notebook-file" class="primary" disabled>Open selected file as a new notebook</button></div>
+      <label for="notebook-paste">Or paste notebook JSON</label><textarea id="notebook-paste" autocomplete="off" spellcheck="false" rows="4"></textarea>
+      <div class="actions"><button type="button" id="open-notebook-paste" disabled>Open pasted JSON as a new notebook</button></div>
+    </div>
+    <div id="notebook-export" hidden>
+      <span class="eyebrow">Notebook file / Private backup</span><h2 id="notebook-export-title" tabindex="-1">Download notebook</h2>
+      <p id="notebook-export-basis"></p>
+      <p class="note"><strong>This is a plaintext file, not a redacted handoff.</strong> It includes your personally authored answers and notes, sample data, source excerpts, pending and rejected material, and saved checkpoints. Anyone with the file can read it. Keep it private; your tool host may also retain the transfer.</p>
+      <p class="helper">Only saved work travels. Drafts, scratch rows and unpreviewed model edits stay here. To include an SST model, preview it in <strong>SST ontology</strong>, then save the preview here. To keep a historical version instead, use <strong>Pin or review</strong>, name the checkpoint, choose to include the preview, and select <strong>Pin saved revision</strong>.</p>
+      <div id="notebook-model-choice" class="note" hidden>
+        <p id="notebook-model-help"></p>
+        <button type="button" id="save-notebook-model">Save preview as the notebook's model</button>
+      </div>
+      <div class="actions"><button type="button" id="prepare-notebook" class="primary">Prepare private file</button></div>
+      <div id="notebook-file-ready" class="data-section" hidden>
+        <p><a id="save-notebook-file" download="notebook.sst-notebook.json">Save .sst-notebook.json file</a></p>
+        <p class="helper">If no file appears, your host may block downloads. Show and copy the full JSON, then save it as <code>notebook.sst-notebook.json</code> in a plain-text editor or paste it into Open notebook later.</p>
+        <button type="button" id="show-notebook-text">Show and select JSON to copy</button>
+        <div id="notebook-copy" hidden><label for="notebook-copy-text">Full private notebook JSON</label><textarea id="notebook-copy-text" rows="5" readonly spellcheck="false"></textarea><p class="helper">Use your browser's Copy command (Ctrl+C or Cmd+C). Nothing has been copied automatically.</p></div>
+      </div>
+    </div>
+    <p id="notebook-file-status" class="helper" role="status"></p>
+    <button type="button" id="close-notebook-file" class="quiet">Close file controls</button>
+  </section>
   <section id="landing" aria-labelledby="landing-title">
     <div class="intro"><span class="eyebrow">Domain discovery / Field notes</span><h1 id="landing-title">Interview notebook</h1><p class="sub">Describe a domain from scratch, or ask a new question using evidence someone has already pinned.</p></div>
     <div id="incoming-summary" class="note" role="status" hidden></div>
@@ -326,6 +360,7 @@ caption {text-align:left;font-weight:600;padding:.4rem .6rem;background:var(--pa
 <!-- WORKING_GRAPH_SCRIPT -->
 <!-- CHECKPOINT_PANEL_SCRIPT -->
 <!-- EVIDENCE_PANEL_SCRIPT -->
+<!-- NOTEBOOK_FILE_SCRIPT -->
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -409,6 +444,7 @@ let sampleDraft = null, mapDraft = null;
 function lockControls() {
   $('create-interview').disabled = $('resume-interview').disabled = $('inspect-source').disabled = $('landing-ontology').disabled = !connected || busy;
   $('landing').inert = busy; $('notebook').inert = busy; $('refresh-state').disabled = busy;
+  notebookFiles.controls();
   for (const id of ['save-answer','save-sample','save-mapping']) $(id).disabled = busy || blocked;
   $('save-seed').disabled = !state || !seedDraft || busy || blocked;
   for (const control of $('proposals').querySelectorAll('button')) control.disabled = busy || blocked;
@@ -450,7 +486,7 @@ function clearDrafts() {
   $('graph-picker').replaceChildren();
 }
 function newView(s, created) {
-  evidence.reset(); resetEntry();
+  notebookFiles.reset(); evidence.reset(); resetEntry();
   checkpoints.reset(); window.workingGraph.reset('live'); resetOntology();
   launchClosed = true; state = s; clearDrafts(); decisionDrafts.clear(); $('source-work').append($('source-assistant'));
   $('resume-id').value = ''; $('private-panel').open = false; $('review-panel').open = false;
@@ -478,13 +514,13 @@ $('reveal-id').onclick = () => {
   if (reveal) { $('domain-id').focus(); $('domain-id').select(); }
 };
 function leave() {
-  evidence.reset(); resetEntry();
+  notebookFiles.reset(); evidence.reset(); resetEntry();
   checkpoints.reset(); window.workingGraph.reset('live');
   clearSources(); $('source-home').append($('source-assistant'));
   resetOntology();
   clearDrafts(); state = null; $('domain-id').value = ''; $('editor').replaceChildren(); $('review').replaceChildren();
   $('sample-text').value = ''; $('handoff-json').value = ''; $('graph').replaceChildren(); $('provenance').replaceChildren();
-  show('landing',true); show('notebook',false); sourceView(); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
+  show('landing',true); show('notebook',false); notebookFiles.controls(); sourceView(); error(''); info('Notebook closed. Use the private ID to resume.'); $('create-interview').focus();
 }
 $('leave').onclick = () => { if (drafts.size || sampleDraft || mapDraft || hasSourceDrafts() || evidence.dirty() || playground.hasDrafts()) { show('leave-warning',true); $('stay').focus(); } else leave(); };
 $('stay').onclick = () => { show('leave-warning',false); $('leave').focus(); }; $('discard-leave').onclick = leave;
@@ -626,7 +662,11 @@ function sample() {
   const s = state.sample; const draft = sampleDraft || s || {text:'',format:'csv'};
   $('sample-format').value = draft.format; $('sample-text').value = draft.text; $('synthetic-sample').disabled = draft.text.length > 0;
   const preview = $('sample-preview'); preview.replaceChildren();
-  show('mapping-panel',Boolean(s)); if (!s) return;
+  show('mapping-panel',Boolean(s));
+  if (!s) {
+    $('mapping-preview').replaceChildren(); $('mapping-source').replaceChildren(); $('mapping-target').replaceChildren();
+    $('mapping-label').value=''; return;
+  }
   const n = Math.min(5,s.rows.length); preview.append(table(`Saved sample: first ${n} of ${s.rows.length} rows`,['Row',...s.columns],s.rows.slice(0,n).map((r,i) => [i+1,...s.columns.map(c=>ownCell(r,c))])));
   if (sampleDraft && (s.text!==sampleDraft.text || s.format!==sampleDraft.format)) {
     const original = el('details'); original.append(el('summary','Compare full saved sample'),el('pre',s.text,'readable')); preview.append(original);
@@ -1001,7 +1041,7 @@ function sourceView() {
   sourceMode();renderSeed();decisionView();reasonView();
 }
 sourceView();
-let ontologyRead=0, ontologyReading=false, previewInput=null;
+let ontologyRead=0, ontologyReading=false, selectedOntologyText=null, previewInput=null, previewModel=null;
 const ontologyLimit=64*1024;
 const playground = window.playgroundPanel.mount($('playground-panel'));
 let selectedRelation=null;
@@ -1023,20 +1063,20 @@ function switchGraph(view) {
 }
 function resetOntology() {
   playground.reset();selectRelation(null);
-  previewInput=null;
+  previewInput=previewModel=selectedOntologyText=null;
   ontologyRead++;ontologyReading=false;$('ontology-text').value='';$('ontology-file').value='';$('ontology-output').replaceChildren();
   $('ontology-import').open=false;switchGraph('sketch');
 }
 function previewOntology(example) {
   return run(async()=>{
     invalidatePreview();
-    const text=$('ontology-text').value;
+    const text=selectedOntologyText ?? $('ontology-text').value;
     if (!example && (ontologyReading || !text.trim() || utf8.encode(text).length>ontologyLimit)) throw new Error('Wait for the selected file or paste a nonempty YAML or JSON document of at most 64 KiB.');
     if (!window.knowledgeOntology?.render) throw new Error('The ontology renderer is missing from this app resource. Reopen the packaged tool.');
     const preview=await call('preview_ontology',example?{example:true}:{text});
     renderOntology(preview);
     afterUnlock=$('ontology-output').querySelector('[data-graph-heading]');
-    previewInput=example?{example:true}:{text};
+    previewModel=preview; previewInput=example?{example:true}:{text};
     if (!blocked) error('');info(example?'Synthetic ontology example. No notebook data was used or changed.':'Ontology preview ready. No notebook data was changed.');
   });
 }
@@ -1056,17 +1096,17 @@ $('landing-source').onclick=()=>{$('source-heading').focus();};
 $('ontology-example').onclick=()=>void previewOntology(true);
 $('preview-ontology').onclick=()=>void previewOntology(false);
 function invalidatePreview() {
-  previewInput=null;selectRelation(null);$('ontology-output').replaceChildren();checkpoints.render();
+  previewInput=previewModel=null;selectRelation(null);$('ontology-output').replaceChildren();checkpoints.render();notebookFiles.controls();
 }
-$('ontology-text').oninput=()=>{ontologyRead++;ontologyReading=false;$('ontology-file').value='';invalidatePreview();};
+$('ontology-text').oninput=()=>{ontologyRead++;ontologyReading=false;selectedOntologyText=null;$('ontology-file').value='';invalidatePreview();};
 $('ontology-file').onchange=async()=>{
-  invalidatePreview();
+  selectedOntologyText=null;invalidatePreview();
   const file=$('ontology-file').files[0], token=++ontologyRead;if (!file) {ontologyReading=false;return;}ontologyReading=true;
   try {
     if (!file.size || file.size>ontologyLimit) throw new Error('Choose a nonempty ontology document of at most 64 KiB.');
-    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
     if (!text.trim() || text.includes('\0')) throw new Error('Choose a UTF-8 YAML or JSON document.');
-    if (token!==ontologyRead) return;$('ontology-text').value=text;info('Ontology text loaded for review. Preview it when ready.');
+    if (token!==ontologyRead) return;selectedOntologyText=text;$('ontology-text').value=text;info('Ontology text loaded for review. Preview it when ready.');
   } catch(e) {if(token===ontologyRead){$('ontology-file').value='';error(e instanceof TypeError?'Could not decode the ontology as UTF-8 text.':e.message,Boolean(state && blocked));}}
   finally {if(token===ontologyRead)ontologyReading=false;}
 };
@@ -1147,10 +1187,35 @@ const checkpoints = window.checkpointPanel.mount($('checkpoint-work'),{
   setReview:active=>{
     // Hide the entire live surface, including its title and source assistant, not just the editor.
     for (const section of $('notebook').children) if (section.id!=='checkpoint-work') section.hidden=active;
+    notebookFiles.reset(); show('notebook-file-actions',!active);
     info('');
   }
 });
 $('open-checkpoints').onclick=()=>$('checkpoint-heading').focus();
+const notebookFiles = window.notebookFile.mount({
+  call,run,getView:()=>state,available:()=>connected && !busy,isBusy:()=>busy,isBlocked:()=>blocked,
+  validate:validated,clearError:()=>{if (!blocked) error('');},focusAfter:target=>{afterUnlock=target;},
+  getPreview:()=>previewInput && !previewInput.carried ? previewInput : null,
+  savePreview:async()=>{
+    const before=state, model=previewInput;
+    if (!model || model.carried || !previewModel) throw new Error('Preview the intended model again before saving.');
+    const out=validated(await call('save_notebook_model',{...revisionArgs(),model}),before.domain_id);
+    const unchanged=['answers','question','proposals','sample','mapping','graph','checkpoints','derivation','evidence_notes','gaps'];
+    if (state!==before || previewInput!==model || out.revision!==before.revision+1 ||
+        signature(out.carried_model)!==signature(previewModel) || !Array.isArray(out.evidence_catalog) ||
+        !unchanged.every(k=>signature(out[k])===signature(before[k]))) {
+      throw new Error('Unexpected interview state after model save. Read the latest revision before retrying.');
+    }
+    // Only model/evidence and revision changed. Leave unrelated editors (including their unsaved input) alone.
+    state=out; previewInput={carried:true}; previewModel=null; $('revision').textContent=`Revision ${out.revision}`;
+    diff(); checkpoints.render(); evidence.render(true); workingEvidenceControls(); error('');
+    if (!$('playground-panel').hidden) playground.refresh(out);
+  },
+  apply:view=>{
+    clearSources(); newView(view,true); afterUnlock=$('notebook-title'); afterUnlock.tabIndex=-1;
+    info('Opened an independent notebook. Keep its new private ID to resume it here. The original notebook and file are unchanged.');
+  }
+});
 async function connect() {
   if (!isEmbedded) throw new Error('Open this notebook from the Knowledge Creation MCP App launcher. No interview has been opened.');
   const hello=await rpc('ui/initialize',{appInfo:{name:'Knowledge Creation',version:'0.5.0'},appCapabilities:{},protocolVersion:protocol});

@@ -1,0 +1,1618 @@
+{
+  "format": "sst-notebook/v1",
+  "head": {
+    "model": {
+      "input": {
+        "dialect_text": "{\n  \"format\": \"source-dialect/v1\",\n  \"name\": \"Fictional library ledger\",\n  \"version\": \"REPORTED_RETURN\",\n  \"node_types\": [\n    \"Copy\",\n    \"Entry\"\n  ],\n  \"relationship_types\": [\n    \"REPORTED_RETURN\"\n  ],\n  \"witnesses\": [\n    {\n      \"id\": \"line-1\",\n      \"label\": \"Synthetic ledger line\",\n      \"fields\": {\n        \"copy\": \"Green\",\n        \"tray\": \"A\"\n      }\n    }\n  ],\n  \"nodes\": [\n    {\n      \"id\": \"green\",\n      \"type\": \"Copy\",\n      \"name\": \"Green copy\"\n    },\n    {\n      \"id\": \"entry\",\n      \"type\": \"Entry\",\n      \"name\": \"Tray A entry\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"id\": \"entry-for\",\n      \"from\": \"entry\",\n      \"to\": \"green\",\n      \"relation\": \"REPORTED_RETURN\",\n      \"witness_ids\": [\n        \"line-1\"\n      ]\n    }\n  ]\n}"
+      },
+      "preview": {
+        "edges": [
+          {
+            "fields": {},
+            "from": "entry",
+            "id": "entry-for",
+            "relation": "REPORTED_RETURN",
+            "to": "green",
+            "witness_ids": [
+              "line-1"
+            ]
+          }
+        ],
+        "example": false,
+        "format": "source-dialect/v1",
+        "name": "Fictional library ledger",
+        "node_types": [
+          "Copy",
+          "Entry"
+        ],
+        "nodes": [
+          {
+            "fields": {},
+            "id": "green",
+            "name": "Green copy",
+            "type": "Copy",
+            "witness_ids": []
+          },
+          {
+            "fields": {},
+            "id": "entry",
+            "name": "Tray A entry",
+            "type": "Entry",
+            "witness_ids": []
+          }
+        ],
+        "relationship_types": [
+          "REPORTED_RETURN"
+        ],
+        "unresolved": [],
+        "version": "REPORTED_RETURN",
+        "witnesses": [
+          {
+            "fields": {
+              "copy": "Green",
+              "tray": "A"
+            },
+            "id": "line-1",
+            "label": "Synthetic ledger line"
+          }
+        ]
+      }
+    },
+    "snapshot": {
+      "answers": {
+        "domain": "Fictional library returns"
+      },
+      "derivation": null,
+      "diff": {
+        "added": [],
+        "changed": [],
+        "removed": []
+      },
+      "evidence_catalog": [
+        {
+          "format": "csv",
+          "id": "7ea6a5e741ca1c83ae130319c576cd31",
+          "kind": "raw",
+          "label": "Sample row 1",
+          "layer": "sample",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 2
+          },
+          "record": {
+            "copy": "Green",
+            "tray": "A"
+          },
+          "row": 1
+        },
+        {
+          "id": "747d6122be9ddd53a61a4b096e6cc8b4",
+          "kind": "node",
+          "label": "Fictional library returns",
+          "layer": "working",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 1
+          },
+          "record": {
+            "id": "interview-answer:a379ecda14675aed11be79d00b3f2691",
+            "kind": "interview-answer",
+            "label": "Fictional library returns",
+            "sources": [
+              {
+                "key": "domain",
+                "kind": "answer",
+                "value": "Fictional library returns"
+              }
+            ]
+          },
+          "witness_ids": []
+        },
+        {
+          "id": "f4ad6e638997a44a5bd594b40cf5fb99",
+          "kind": "node",
+          "label": "Green",
+          "layer": "working",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 3
+          },
+          "record": {
+            "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+            "kind": "sample-value",
+            "label": "Green",
+            "sources": [
+              {
+                "column": "copy",
+                "format": "csv",
+                "kind": "cell",
+                "row": 1,
+                "value": "Green"
+              }
+            ]
+          },
+          "witness_ids": [
+            "7ea6a5e741ca1c83ae130319c576cd31"
+          ]
+        },
+        {
+          "id": "f00c34a0b9b08bd3566ee0ab60c58025",
+          "kind": "node",
+          "label": "A",
+          "layer": "working",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 3
+          },
+          "record": {
+            "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+            "kind": "sample-value",
+            "label": "A",
+            "sources": [
+              {
+                "column": "tray",
+                "format": "csv",
+                "kind": "cell",
+                "row": 1,
+                "value": "A"
+              }
+            ]
+          },
+          "witness_ids": [
+            "7ea6a5e741ca1c83ae130319c576cd31"
+          ]
+        },
+        {
+          "endpoints": {
+            "from": {
+              "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "name": "Green",
+              "type": "sample-value"
+            },
+            "to": {
+              "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+              "name": "A",
+              "type": "sample-value"
+            }
+          },
+          "id": "3feb968211c5a7a1700007b20313b80a",
+          "kind": "edge",
+          "label": "Green - listed at - A",
+          "layer": "working",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 3
+          },
+          "record": {
+            "from": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+            "id": "sample-link:27c1aca21b4d6ae246f2d2df8a8d7416",
+            "kind": "sample-link",
+            "label": "listed at",
+            "sources": [
+              {
+                "format": "csv",
+                "kind": "row",
+                "row": 1,
+                "source": {
+                  "column": "copy",
+                  "value": "Green"
+                },
+                "target": {
+                  "column": "tray",
+                  "value": "A"
+                }
+              }
+            ],
+            "to": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449"
+          },
+          "witness_ids": [
+            "7ea6a5e741ca1c83ae130319c576cd31"
+          ]
+        },
+        {
+          "artifact": {
+            "example": false,
+            "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+            "format": "source-dialect/v1",
+            "name": "Fictional library ledger",
+            "version": "REPORTED_RETURN"
+          },
+          "id": "3e488325c5841f5ccf077181a692035f",
+          "kind": "raw",
+          "label": "Synthetic ledger line",
+          "layer": "source-dialect",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 5
+          },
+          "record": {
+            "fields": {
+              "copy": "Green",
+              "tray": "A"
+            },
+            "id": "line-1",
+            "label": "Synthetic ledger line"
+          }
+        },
+        {
+          "artifact": {
+            "example": false,
+            "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+            "format": "source-dialect/v1",
+            "name": "Fictional library ledger",
+            "version": "REPORTED_RETURN"
+          },
+          "id": "0672ec56eb529e426a58211946c8b706",
+          "kind": "node",
+          "label": "Green copy",
+          "layer": "source-dialect",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 5
+          },
+          "record": {
+            "fields": {},
+            "id": "green",
+            "name": "Green copy",
+            "type": "Copy",
+            "witness_ids": []
+          },
+          "witness_ids": []
+        },
+        {
+          "artifact": {
+            "example": false,
+            "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+            "format": "source-dialect/v1",
+            "name": "Fictional library ledger",
+            "version": "REPORTED_RETURN"
+          },
+          "id": "2afc670357de139a7ca69ab0515a254c",
+          "kind": "node",
+          "label": "Tray A entry",
+          "layer": "source-dialect",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 5
+          },
+          "record": {
+            "fields": {},
+            "id": "entry",
+            "name": "Tray A entry",
+            "type": "Entry",
+            "witness_ids": []
+          },
+          "witness_ids": []
+        },
+        {
+          "artifact": {
+            "example": false,
+            "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+            "format": "source-dialect/v1",
+            "name": "Fictional library ledger",
+            "version": "REPORTED_RETURN"
+          },
+          "endpoints": {
+            "from": {
+              "id": "entry",
+              "name": "Tray A entry",
+              "type": "Entry"
+            },
+            "to": {
+              "id": "green",
+              "name": "Green copy",
+              "type": "Copy"
+            }
+          },
+          "id": "733784b1c8e7b27377c63834bd575863",
+          "kind": "edge",
+          "label": "Tray A entry - REPORTED_RETURN - Green copy",
+          "layer": "source-dialect",
+          "origin": {
+            "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "kind": "notebook",
+            "revision": 5
+          },
+          "record": {
+            "fields": {},
+            "from": "entry",
+            "id": "entry-for",
+            "relation": "REPORTED_RETURN",
+            "to": "green",
+            "witness_ids": [
+              "line-1"
+            ]
+          },
+          "witness_ids": [
+            "3e488325c5841f5ccf077181a692035f"
+          ]
+        }
+      ],
+      "evidence_notes": [
+        {
+          "counterexample": null,
+          "coverage": "not_assessed",
+          "created_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+          "created_revision": 6,
+          "evidence": [
+            {
+              "artifact": {
+                "example": false,
+                "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                "format": "source-dialect/v1",
+                "name": "Fictional library ledger",
+                "version": "REPORTED_RETURN"
+              },
+              "id": "3e488325c5841f5ccf077181a692035f",
+              "kind": "raw",
+              "label": "Synthetic ledger line",
+              "layer": "source-dialect",
+              "origin": {
+                "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                "kind": "notebook",
+                "revision": 5
+              },
+              "record": {
+                "fields": {
+                  "copy": "Green",
+                  "tray": "A"
+                },
+                "id": "line-1",
+                "label": "Synthetic ledger line"
+              }
+            },
+            {
+              "artifact": {
+                "example": false,
+                "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                "format": "source-dialect/v1",
+                "name": "Fictional library ledger",
+                "version": "REPORTED_RETURN"
+              },
+              "endpoints": {
+                "from": {
+                  "id": "entry",
+                  "name": "Tray A entry",
+                  "type": "Entry"
+                },
+                "to": {
+                  "id": "green",
+                  "name": "Green copy",
+                  "type": "Copy"
+                }
+              },
+              "id": "733784b1c8e7b27377c63834bd575863",
+              "kind": "edge",
+              "label": "Tray A entry - REPORTED_RETURN - Green copy",
+              "layer": "source-dialect",
+              "origin": {
+                "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                "kind": "notebook",
+                "revision": 5
+              },
+              "record": {
+                "fields": {},
+                "from": "entry",
+                "id": "entry-for",
+                "relation": "REPORTED_RETURN",
+                "to": "green",
+                "witness_ids": [
+                  "line-1"
+                ]
+              },
+              "witness_ids": [
+                "3e488325c5841f5ccf077181a692035f"
+              ]
+            }
+          ],
+          "evidence_revision": 5,
+          "id": "262f3b1a9844ed0394fa3d7a9ae5a7bd",
+          "kind": "comment",
+          "required_inputs": [],
+          "reviewed_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+          "reviewed_revision": 7,
+          "rule": null,
+          "selection": [
+            "3e488325c5841f5ccf077181a692035f",
+            "733784b1c8e7b27377c63834bd575863"
+          ],
+          "status": "accepted",
+          "target_domain": "Fictional library returns",
+          "text": "The synthetic ledger links this entry to the Green copy. It does not establish condition."
+        },
+        {
+          "counterexample": null,
+          "coverage": "not_assessed",
+          "created_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+          "created_revision": 8,
+          "evidence": [
+            {
+              "artifact": {
+                "example": false,
+                "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                "format": "source-dialect/v1",
+                "name": "Fictional library ledger",
+                "version": "REPORTED_RETURN"
+              },
+              "id": "3e488325c5841f5ccf077181a692035f",
+              "kind": "raw",
+              "label": "Synthetic ledger line",
+              "layer": "source-dialect",
+              "origin": {
+                "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                "kind": "notebook",
+                "revision": 5
+              },
+              "record": {
+                "fields": {
+                  "copy": "Green",
+                  "tray": "A"
+                },
+                "id": "line-1",
+                "label": "Synthetic ledger line"
+              }
+            },
+            {
+              "artifact": {
+                "example": false,
+                "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                "format": "source-dialect/v1",
+                "name": "Fictional library ledger",
+                "version": "REPORTED_RETURN"
+              },
+              "endpoints": {
+                "from": {
+                  "id": "entry",
+                  "name": "Tray A entry",
+                  "type": "Entry"
+                },
+                "to": {
+                  "id": "green",
+                  "name": "Green copy",
+                  "type": "Copy"
+                }
+              },
+              "id": "733784b1c8e7b27377c63834bd575863",
+              "kind": "edge",
+              "label": "Tray A entry - REPORTED_RETURN - Green copy",
+              "layer": "source-dialect",
+              "origin": {
+                "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                "kind": "notebook",
+                "revision": 5
+              },
+              "record": {
+                "fields": {},
+                "from": "entry",
+                "id": "entry-for",
+                "relation": "REPORTED_RETURN",
+                "to": "green",
+                "witness_ids": [
+                  "line-1"
+                ]
+              },
+              "witness_ids": [
+                "3e488325c5841f5ccf077181a692035f"
+              ]
+            }
+          ],
+          "evidence_revision": 7,
+          "id": "198dabe2af592454c29fa1f55cf92155",
+          "kind": "comment",
+          "required_inputs": [],
+          "reviewed_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+          "reviewed_revision": 9,
+          "rule": null,
+          "selection": [
+            "3e488325c5841f5ccf077181a692035f",
+            "733784b1c8e7b27377c63834bd575863"
+          ],
+          "status": "rejected",
+          "target_domain": "Fictional library returns",
+          "text": "A tray entry alone proves the book was undamaged."
+        },
+        {
+          "counterexample": null,
+          "coverage": "not_assessed",
+          "created_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+          "created_revision": 10,
+          "evidence": [
+            {
+              "artifact": {
+                "example": false,
+                "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                "format": "source-dialect/v1",
+                "name": "Fictional library ledger",
+                "version": "REPORTED_RETURN"
+              },
+              "id": "3e488325c5841f5ccf077181a692035f",
+              "kind": "raw",
+              "label": "Synthetic ledger line",
+              "layer": "source-dialect",
+              "origin": {
+                "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                "kind": "notebook",
+                "revision": 5
+              },
+              "record": {
+                "fields": {
+                  "copy": "Green",
+                  "tray": "A"
+                },
+                "id": "line-1",
+                "label": "Synthetic ledger line"
+              }
+            },
+            {
+              "artifact": {
+                "example": false,
+                "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                "format": "source-dialect/v1",
+                "name": "Fictional library ledger",
+                "version": "REPORTED_RETURN"
+              },
+              "endpoints": {
+                "from": {
+                  "id": "entry",
+                  "name": "Tray A entry",
+                  "type": "Entry"
+                },
+                "to": {
+                  "id": "green",
+                  "name": "Green copy",
+                  "type": "Copy"
+                }
+              },
+              "id": "733784b1c8e7b27377c63834bd575863",
+              "kind": "edge",
+              "label": "Tray A entry - REPORTED_RETURN - Green copy",
+              "layer": "source-dialect",
+              "origin": {
+                "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                "kind": "notebook",
+                "revision": 5
+              },
+              "record": {
+                "fields": {},
+                "from": "entry",
+                "id": "entry-for",
+                "relation": "REPORTED_RETURN",
+                "to": "green",
+                "witness_ids": [
+                  "line-1"
+                ]
+              },
+              "witness_ids": [
+                "3e488325c5841f5ccf077181a692035f"
+              ]
+            }
+          ],
+          "evidence_revision": 9,
+          "id": "ad454ba2bec4c04a181adf02278ac8f9",
+          "kind": "question",
+          "required_inputs": [],
+          "reviewed_in": null,
+          "reviewed_revision": null,
+          "rule": null,
+          "selection": [
+            "3e488325c5841f5ccf077181a692035f",
+            "733784b1c8e7b27377c63834bd575863"
+          ],
+          "status": "pending",
+          "target_domain": "Fictional library returns",
+          "text": "Was the copy inspected when it reached the returns tray?"
+        }
+      ],
+      "gaps": [],
+      "graph": {
+        "edges": [
+          {
+            "from": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+            "id": "sample-link:27c1aca21b4d6ae246f2d2df8a8d7416",
+            "kind": "sample-link",
+            "label": "listed at",
+            "sources": [
+              {
+                "format": "csv",
+                "kind": "row",
+                "row": 1,
+                "source": {
+                  "column": "copy",
+                  "value": "Green"
+                },
+                "target": {
+                  "column": "tray",
+                  "value": "A"
+                }
+              }
+            ],
+            "to": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "interview-answer:a379ecda14675aed11be79d00b3f2691",
+            "kind": "interview-answer",
+            "label": "Fictional library returns",
+            "sources": [
+              {
+                "key": "domain",
+                "kind": "answer",
+                "value": "Fictional library returns"
+              }
+            ]
+          },
+          {
+            "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+            "kind": "sample-value",
+            "label": "Green",
+            "sources": [
+              {
+                "column": "copy",
+                "format": "csv",
+                "kind": "cell",
+                "row": 1,
+                "value": "Green"
+              }
+            ]
+          },
+          {
+            "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+            "kind": "sample-value",
+            "label": "A",
+            "sources": [
+              {
+                "column": "tray",
+                "format": "csv",
+                "kind": "cell",
+                "row": 1,
+                "value": "A"
+              }
+            ]
+          }
+        ]
+      },
+      "mapping": {
+        "label": "listed at",
+        "source": "copy",
+        "target": "tray"
+      },
+      "proposals": [],
+      "question": {
+        "key": "intent",
+        "kind": "text",
+        "prompt": "You mentioned \"Fictional library returns\". What would you like this work to help you do?",
+        "stage": 1
+      },
+      "revision": 11,
+      "sample": {
+        "columns": [
+          "copy",
+          "tray"
+        ],
+        "format": "csv",
+        "rows": [
+          {
+            "copy": "Green",
+            "tray": "A"
+          }
+        ],
+        "text": "copy,tray\nGreen,A\n"
+      }
+    }
+  },
+  "pins": [
+    {
+      "checkpoint": {
+        "captured_at": "2026-12-06T00:03:53.054988+00:00",
+        "has_model": true,
+        "id": "5e65fb482f366e1a177f0e28457a89ac",
+        "name": "Ledger entry",
+        "revision": 3
+      },
+      "model": {
+        "input": {
+          "dialect_text": "{\n  \"format\": \"source-dialect/v1\",\n  \"name\": \"Fictional library ledger\",\n  \"version\": \"1\",\n  \"node_types\": [\n    \"Copy\",\n    \"Entry\"\n  ],\n  \"relationship_types\": [\n    \"RECORDED\"\n  ],\n  \"witnesses\": [\n    {\n      \"id\": \"line-1\",\n      \"label\": \"Synthetic ledger line\",\n      \"fields\": {\n        \"copy\": \"Green\",\n        \"tray\": \"A\"\n      }\n    }\n  ],\n  \"nodes\": [\n    {\n      \"id\": \"green\",\n      \"type\": \"Copy\",\n      \"name\": \"Green copy\"\n    },\n    {\n      \"id\": \"entry\",\n      \"type\": \"Entry\",\n      \"name\": \"Tray A entry\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"id\": \"entry-for\",\n      \"from\": \"entry\",\n      \"to\": \"green\",\n      \"relation\": \"RECORDED\",\n      \"witness_ids\": [\n        \"line-1\"\n      ]\n    }\n  ]\n}"
+        },
+        "preview": {
+          "edges": [
+            {
+              "fields": {},
+              "from": "entry",
+              "id": "entry-for",
+              "relation": "RECORDED",
+              "to": "green",
+              "witness_ids": [
+                "line-1"
+              ]
+            }
+          ],
+          "example": false,
+          "format": "source-dialect/v1",
+          "name": "Fictional library ledger",
+          "node_types": [
+            "Copy",
+            "Entry"
+          ],
+          "nodes": [
+            {
+              "fields": {},
+              "id": "green",
+              "name": "Green copy",
+              "type": "Copy",
+              "witness_ids": []
+            },
+            {
+              "fields": {},
+              "id": "entry",
+              "name": "Tray A entry",
+              "type": "Entry",
+              "witness_ids": []
+            }
+          ],
+          "relationship_types": [
+            "RECORDED"
+          ],
+          "unresolved": [],
+          "version": "1",
+          "witnesses": [
+            {
+              "fields": {
+                "copy": "Green",
+                "tray": "A"
+              },
+              "id": "line-1",
+              "label": "Synthetic ledger line"
+            }
+          ]
+        }
+      },
+      "snapshot": {
+        "answers": {
+          "domain": "Fictional library returns"
+        },
+        "diff": {
+          "added": [
+            {
+              "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "kind": "sample-value",
+              "label": "Green"
+            },
+            {
+              "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+              "kind": "sample-value",
+              "label": "A"
+            },
+            {
+              "id": "sample-link:27c1aca21b4d6ae246f2d2df8a8d7416",
+              "kind": "sample-link",
+              "label": "listed at"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "gaps": [],
+        "graph": {
+          "edges": [
+            {
+              "from": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "id": "sample-link:27c1aca21b4d6ae246f2d2df8a8d7416",
+              "kind": "sample-link",
+              "label": "listed at",
+              "sources": [
+                {
+                  "format": "csv",
+                  "kind": "row",
+                  "row": 1,
+                  "source": {
+                    "column": "copy",
+                    "value": "Green"
+                  },
+                  "target": {
+                    "column": "tray",
+                    "value": "A"
+                  }
+                }
+              ],
+              "to": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "interview-answer:a379ecda14675aed11be79d00b3f2691",
+              "kind": "interview-answer",
+              "label": "Fictional library returns",
+              "sources": [
+                {
+                  "key": "domain",
+                  "kind": "answer",
+                  "value": "Fictional library returns"
+                }
+              ]
+            },
+            {
+              "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "kind": "sample-value",
+              "label": "Green",
+              "sources": [
+                {
+                  "column": "copy",
+                  "format": "csv",
+                  "kind": "cell",
+                  "row": 1,
+                  "value": "Green"
+                }
+              ]
+            },
+            {
+              "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+              "kind": "sample-value",
+              "label": "A",
+              "sources": [
+                {
+                  "column": "tray",
+                  "format": "csv",
+                  "kind": "cell",
+                  "row": 1,
+                  "value": "A"
+                }
+              ]
+            }
+          ]
+        },
+        "mapping": {
+          "label": "listed at",
+          "source": "copy",
+          "target": "tray"
+        },
+        "proposals": [],
+        "question": {
+          "key": "intent",
+          "kind": "text",
+          "prompt": "You mentioned \"Fictional library returns\". What would you like this work to help you do?",
+          "stage": 1
+        },
+        "revision": 3,
+        "sample": {
+          "columns": [
+            "copy",
+            "tray"
+          ],
+          "format": "csv",
+          "rows": [
+            {
+              "copy": "Green",
+              "tray": "A"
+            }
+          ],
+          "text": "copy,tray\nGreen,A\n"
+        }
+      }
+    },
+    {
+      "checkpoint": {
+        "captured_at": "2026-12-06T00:03:53.059505+00:00",
+        "has_model": true,
+        "id": "9dcdf7a6b86ae9847b783a0433b5c4e5",
+        "name": "Reviewed return",
+        "revision": 10
+      },
+      "model": {
+        "input": {
+          "dialect_text": "{\n  \"format\": \"source-dialect/v1\",\n  \"name\": \"Fictional library ledger\",\n  \"version\": \"REPORTED_RETURN\",\n  \"node_types\": [\n    \"Copy\",\n    \"Entry\"\n  ],\n  \"relationship_types\": [\n    \"REPORTED_RETURN\"\n  ],\n  \"witnesses\": [\n    {\n      \"id\": \"line-1\",\n      \"label\": \"Synthetic ledger line\",\n      \"fields\": {\n        \"copy\": \"Green\",\n        \"tray\": \"A\"\n      }\n    }\n  ],\n  \"nodes\": [\n    {\n      \"id\": \"green\",\n      \"type\": \"Copy\",\n      \"name\": \"Green copy\"\n    },\n    {\n      \"id\": \"entry\",\n      \"type\": \"Entry\",\n      \"name\": \"Tray A entry\"\n    }\n  ],\n  \"edges\": [\n    {\n      \"id\": \"entry-for\",\n      \"from\": \"entry\",\n      \"to\": \"green\",\n      \"relation\": \"REPORTED_RETURN\",\n      \"witness_ids\": [\n        \"line-1\"\n      ]\n    }\n  ]\n}"
+        },
+        "preview": {
+          "edges": [
+            {
+              "fields": {},
+              "from": "entry",
+              "id": "entry-for",
+              "relation": "REPORTED_RETURN",
+              "to": "green",
+              "witness_ids": [
+                "line-1"
+              ]
+            }
+          ],
+          "example": false,
+          "format": "source-dialect/v1",
+          "name": "Fictional library ledger",
+          "node_types": [
+            "Copy",
+            "Entry"
+          ],
+          "nodes": [
+            {
+              "fields": {},
+              "id": "green",
+              "name": "Green copy",
+              "type": "Copy",
+              "witness_ids": []
+            },
+            {
+              "fields": {},
+              "id": "entry",
+              "name": "Tray A entry",
+              "type": "Entry",
+              "witness_ids": []
+            }
+          ],
+          "relationship_types": [
+            "REPORTED_RETURN"
+          ],
+          "unresolved": [],
+          "version": "REPORTED_RETURN",
+          "witnesses": [
+            {
+              "fields": {
+                "copy": "Green",
+                "tray": "A"
+              },
+              "id": "line-1",
+              "label": "Synthetic ledger line"
+            }
+          ]
+        }
+      },
+      "snapshot": {
+        "answers": {
+          "domain": "Fictional library returns"
+        },
+        "derivation": null,
+        "diff": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "evidence_catalog": [
+          {
+            "format": "csv",
+            "id": "7ea6a5e741ca1c83ae130319c576cd31",
+            "kind": "raw",
+            "label": "Sample row 1",
+            "layer": "sample",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 2
+            },
+            "record": {
+              "copy": "Green",
+              "tray": "A"
+            },
+            "row": 1
+          },
+          {
+            "id": "747d6122be9ddd53a61a4b096e6cc8b4",
+            "kind": "node",
+            "label": "Fictional library returns",
+            "layer": "working",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 1
+            },
+            "record": {
+              "id": "interview-answer:a379ecda14675aed11be79d00b3f2691",
+              "kind": "interview-answer",
+              "label": "Fictional library returns",
+              "sources": [
+                {
+                  "key": "domain",
+                  "kind": "answer",
+                  "value": "Fictional library returns"
+                }
+              ]
+            },
+            "witness_ids": []
+          },
+          {
+            "id": "f4ad6e638997a44a5bd594b40cf5fb99",
+            "kind": "node",
+            "label": "Green",
+            "layer": "working",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 3
+            },
+            "record": {
+              "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "kind": "sample-value",
+              "label": "Green",
+              "sources": [
+                {
+                  "column": "copy",
+                  "format": "csv",
+                  "kind": "cell",
+                  "row": 1,
+                  "value": "Green"
+                }
+              ]
+            },
+            "witness_ids": [
+              "7ea6a5e741ca1c83ae130319c576cd31"
+            ]
+          },
+          {
+            "id": "f00c34a0b9b08bd3566ee0ab60c58025",
+            "kind": "node",
+            "label": "A",
+            "layer": "working",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 3
+            },
+            "record": {
+              "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+              "kind": "sample-value",
+              "label": "A",
+              "sources": [
+                {
+                  "column": "tray",
+                  "format": "csv",
+                  "kind": "cell",
+                  "row": 1,
+                  "value": "A"
+                }
+              ]
+            },
+            "witness_ids": [
+              "7ea6a5e741ca1c83ae130319c576cd31"
+            ]
+          },
+          {
+            "endpoints": {
+              "from": {
+                "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+                "name": "Green",
+                "type": "sample-value"
+              },
+              "to": {
+                "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+                "name": "A",
+                "type": "sample-value"
+              }
+            },
+            "id": "3feb968211c5a7a1700007b20313b80a",
+            "kind": "edge",
+            "label": "Green - listed at - A",
+            "layer": "working",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 3
+            },
+            "record": {
+              "from": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "id": "sample-link:27c1aca21b4d6ae246f2d2df8a8d7416",
+              "kind": "sample-link",
+              "label": "listed at",
+              "sources": [
+                {
+                  "format": "csv",
+                  "kind": "row",
+                  "row": 1,
+                  "source": {
+                    "column": "copy",
+                    "value": "Green"
+                  },
+                  "target": {
+                    "column": "tray",
+                    "value": "A"
+                  }
+                }
+              ],
+              "to": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449"
+            },
+            "witness_ids": [
+              "7ea6a5e741ca1c83ae130319c576cd31"
+            ]
+          },
+          {
+            "artifact": {
+              "example": false,
+              "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+              "format": "source-dialect/v1",
+              "name": "Fictional library ledger",
+              "version": "REPORTED_RETURN"
+            },
+            "id": "3e488325c5841f5ccf077181a692035f",
+            "kind": "raw",
+            "label": "Synthetic ledger line",
+            "layer": "source-dialect",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 5
+            },
+            "record": {
+              "fields": {
+                "copy": "Green",
+                "tray": "A"
+              },
+              "id": "line-1",
+              "label": "Synthetic ledger line"
+            }
+          },
+          {
+            "artifact": {
+              "example": false,
+              "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+              "format": "source-dialect/v1",
+              "name": "Fictional library ledger",
+              "version": "REPORTED_RETURN"
+            },
+            "id": "0672ec56eb529e426a58211946c8b706",
+            "kind": "node",
+            "label": "Green copy",
+            "layer": "source-dialect",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 5
+            },
+            "record": {
+              "fields": {},
+              "id": "green",
+              "name": "Green copy",
+              "type": "Copy",
+              "witness_ids": []
+            },
+            "witness_ids": []
+          },
+          {
+            "artifact": {
+              "example": false,
+              "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+              "format": "source-dialect/v1",
+              "name": "Fictional library ledger",
+              "version": "REPORTED_RETURN"
+            },
+            "id": "2afc670357de139a7ca69ab0515a254c",
+            "kind": "node",
+            "label": "Tray A entry",
+            "layer": "source-dialect",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 5
+            },
+            "record": {
+              "fields": {},
+              "id": "entry",
+              "name": "Tray A entry",
+              "type": "Entry",
+              "witness_ids": []
+            },
+            "witness_ids": []
+          },
+          {
+            "artifact": {
+              "example": false,
+              "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+              "format": "source-dialect/v1",
+              "name": "Fictional library ledger",
+              "version": "REPORTED_RETURN"
+            },
+            "endpoints": {
+              "from": {
+                "id": "entry",
+                "name": "Tray A entry",
+                "type": "Entry"
+              },
+              "to": {
+                "id": "green",
+                "name": "Green copy",
+                "type": "Copy"
+              }
+            },
+            "id": "733784b1c8e7b27377c63834bd575863",
+            "kind": "edge",
+            "label": "Tray A entry - REPORTED_RETURN - Green copy",
+            "layer": "source-dialect",
+            "origin": {
+              "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+              "kind": "notebook",
+              "revision": 5
+            },
+            "record": {
+              "fields": {},
+              "from": "entry",
+              "id": "entry-for",
+              "relation": "REPORTED_RETURN",
+              "to": "green",
+              "witness_ids": [
+                "line-1"
+              ]
+            },
+            "witness_ids": [
+              "3e488325c5841f5ccf077181a692035f"
+            ]
+          }
+        ],
+        "evidence_notes": [
+          {
+            "counterexample": null,
+            "coverage": "not_assessed",
+            "created_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "created_revision": 6,
+            "evidence": [
+              {
+                "artifact": {
+                  "example": false,
+                  "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                  "format": "source-dialect/v1",
+                  "name": "Fictional library ledger",
+                  "version": "REPORTED_RETURN"
+                },
+                "id": "3e488325c5841f5ccf077181a692035f",
+                "kind": "raw",
+                "label": "Synthetic ledger line",
+                "layer": "source-dialect",
+                "origin": {
+                  "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                  "kind": "notebook",
+                  "revision": 5
+                },
+                "record": {
+                  "fields": {
+                    "copy": "Green",
+                    "tray": "A"
+                  },
+                  "id": "line-1",
+                  "label": "Synthetic ledger line"
+                }
+              },
+              {
+                "artifact": {
+                  "example": false,
+                  "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                  "format": "source-dialect/v1",
+                  "name": "Fictional library ledger",
+                  "version": "REPORTED_RETURN"
+                },
+                "endpoints": {
+                  "from": {
+                    "id": "entry",
+                    "name": "Tray A entry",
+                    "type": "Entry"
+                  },
+                  "to": {
+                    "id": "green",
+                    "name": "Green copy",
+                    "type": "Copy"
+                  }
+                },
+                "id": "733784b1c8e7b27377c63834bd575863",
+                "kind": "edge",
+                "label": "Tray A entry - REPORTED_RETURN - Green copy",
+                "layer": "source-dialect",
+                "origin": {
+                  "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                  "kind": "notebook",
+                  "revision": 5
+                },
+                "record": {
+                  "fields": {},
+                  "from": "entry",
+                  "id": "entry-for",
+                  "relation": "REPORTED_RETURN",
+                  "to": "green",
+                  "witness_ids": [
+                    "line-1"
+                  ]
+                },
+                "witness_ids": [
+                  "3e488325c5841f5ccf077181a692035f"
+                ]
+              }
+            ],
+            "evidence_revision": 5,
+            "id": "262f3b1a9844ed0394fa3d7a9ae5a7bd",
+            "kind": "comment",
+            "required_inputs": [],
+            "reviewed_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "reviewed_revision": 7,
+            "rule": null,
+            "selection": [
+              "3e488325c5841f5ccf077181a692035f",
+              "733784b1c8e7b27377c63834bd575863"
+            ],
+            "status": "accepted",
+            "target_domain": "Fictional library returns",
+            "text": "The synthetic ledger links this entry to the Green copy. It does not establish condition."
+          },
+          {
+            "counterexample": null,
+            "coverage": "not_assessed",
+            "created_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "created_revision": 8,
+            "evidence": [
+              {
+                "artifact": {
+                  "example": false,
+                  "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                  "format": "source-dialect/v1",
+                  "name": "Fictional library ledger",
+                  "version": "REPORTED_RETURN"
+                },
+                "id": "3e488325c5841f5ccf077181a692035f",
+                "kind": "raw",
+                "label": "Synthetic ledger line",
+                "layer": "source-dialect",
+                "origin": {
+                  "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                  "kind": "notebook",
+                  "revision": 5
+                },
+                "record": {
+                  "fields": {
+                    "copy": "Green",
+                    "tray": "A"
+                  },
+                  "id": "line-1",
+                  "label": "Synthetic ledger line"
+                }
+              },
+              {
+                "artifact": {
+                  "example": false,
+                  "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                  "format": "source-dialect/v1",
+                  "name": "Fictional library ledger",
+                  "version": "REPORTED_RETURN"
+                },
+                "endpoints": {
+                  "from": {
+                    "id": "entry",
+                    "name": "Tray A entry",
+                    "type": "Entry"
+                  },
+                  "to": {
+                    "id": "green",
+                    "name": "Green copy",
+                    "type": "Copy"
+                  }
+                },
+                "id": "733784b1c8e7b27377c63834bd575863",
+                "kind": "edge",
+                "label": "Tray A entry - REPORTED_RETURN - Green copy",
+                "layer": "source-dialect",
+                "origin": {
+                  "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                  "kind": "notebook",
+                  "revision": 5
+                },
+                "record": {
+                  "fields": {},
+                  "from": "entry",
+                  "id": "entry-for",
+                  "relation": "REPORTED_RETURN",
+                  "to": "green",
+                  "witness_ids": [
+                    "line-1"
+                  ]
+                },
+                "witness_ids": [
+                  "3e488325c5841f5ccf077181a692035f"
+                ]
+              }
+            ],
+            "evidence_revision": 7,
+            "id": "198dabe2af592454c29fa1f55cf92155",
+            "kind": "comment",
+            "required_inputs": [],
+            "reviewed_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "reviewed_revision": 9,
+            "rule": null,
+            "selection": [
+              "3e488325c5841f5ccf077181a692035f",
+              "733784b1c8e7b27377c63834bd575863"
+            ],
+            "status": "rejected",
+            "target_domain": "Fictional library returns",
+            "text": "A tray entry alone proves the book was undamaged."
+          },
+          {
+            "counterexample": null,
+            "coverage": "not_assessed",
+            "created_in": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+            "created_revision": 10,
+            "evidence": [
+              {
+                "artifact": {
+                  "example": false,
+                  "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                  "format": "source-dialect/v1",
+                  "name": "Fictional library ledger",
+                  "version": "REPORTED_RETURN"
+                },
+                "id": "3e488325c5841f5ccf077181a692035f",
+                "kind": "raw",
+                "label": "Synthetic ledger line",
+                "layer": "source-dialect",
+                "origin": {
+                  "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                  "kind": "notebook",
+                  "revision": 5
+                },
+                "record": {
+                  "fields": {
+                    "copy": "Green",
+                    "tray": "A"
+                  },
+                  "id": "line-1",
+                  "label": "Synthetic ledger line"
+                }
+              },
+              {
+                "artifact": {
+                  "example": false,
+                  "fingerprint": "6524b43b51539bb5612dc5d550eda771",
+                  "format": "source-dialect/v1",
+                  "name": "Fictional library ledger",
+                  "version": "REPORTED_RETURN"
+                },
+                "endpoints": {
+                  "from": {
+                    "id": "entry",
+                    "name": "Tray A entry",
+                    "type": "Entry"
+                  },
+                  "to": {
+                    "id": "green",
+                    "name": "Green copy",
+                    "type": "Copy"
+                  }
+                },
+                "id": "733784b1c8e7b27377c63834bd575863",
+                "kind": "edge",
+                "label": "Tray A entry - REPORTED_RETURN - Green copy",
+                "layer": "source-dialect",
+                "origin": {
+                  "id": "notebook:df76947d53d07c8b938d93d6e8f0f4a7",
+                  "kind": "notebook",
+                  "revision": 5
+                },
+                "record": {
+                  "fields": {},
+                  "from": "entry",
+                  "id": "entry-for",
+                  "relation": "REPORTED_RETURN",
+                  "to": "green",
+                  "witness_ids": [
+                    "line-1"
+                  ]
+                },
+                "witness_ids": [
+                  "3e488325c5841f5ccf077181a692035f"
+                ]
+              }
+            ],
+            "evidence_revision": 9,
+            "id": "ad454ba2bec4c04a181adf02278ac8f9",
+            "kind": "question",
+            "required_inputs": [],
+            "reviewed_in": null,
+            "reviewed_revision": null,
+            "rule": null,
+            "selection": [
+              "3e488325c5841f5ccf077181a692035f",
+              "733784b1c8e7b27377c63834bd575863"
+            ],
+            "status": "pending",
+            "target_domain": "Fictional library returns",
+            "text": "Was the copy inspected when it reached the returns tray?"
+          }
+        ],
+        "gaps": [],
+        "graph": {
+          "edges": [
+            {
+              "from": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "id": "sample-link:27c1aca21b4d6ae246f2d2df8a8d7416",
+              "kind": "sample-link",
+              "label": "listed at",
+              "sources": [
+                {
+                  "format": "csv",
+                  "kind": "row",
+                  "row": 1,
+                  "source": {
+                    "column": "copy",
+                    "value": "Green"
+                  },
+                  "target": {
+                    "column": "tray",
+                    "value": "A"
+                  }
+                }
+              ],
+              "to": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449"
+            }
+          ],
+          "nodes": [
+            {
+              "id": "interview-answer:a379ecda14675aed11be79d00b3f2691",
+              "kind": "interview-answer",
+              "label": "Fictional library returns",
+              "sources": [
+                {
+                  "key": "domain",
+                  "kind": "answer",
+                  "value": "Fictional library returns"
+                }
+              ]
+            },
+            {
+              "id": "sample-value:79c4cc1536306affbb6cbffdaedee778",
+              "kind": "sample-value",
+              "label": "Green",
+              "sources": [
+                {
+                  "column": "copy",
+                  "format": "csv",
+                  "kind": "cell",
+                  "row": 1,
+                  "value": "Green"
+                }
+              ]
+            },
+            {
+              "id": "sample-value:d2a4b37cac0a57e42b1fe002a68c2449",
+              "kind": "sample-value",
+              "label": "A",
+              "sources": [
+                {
+                  "column": "tray",
+                  "format": "csv",
+                  "kind": "cell",
+                  "row": 1,
+                  "value": "A"
+                }
+              ]
+            }
+          ]
+        },
+        "mapping": {
+          "label": "listed at",
+          "source": "copy",
+          "target": "tray"
+        },
+        "proposals": [],
+        "question": {
+          "key": "intent",
+          "kind": "text",
+          "prompt": "You mentioned \"Fictional library returns\". What would you like this work to help you do?",
+          "stage": 1
+        },
+        "revision": 10,
+        "sample": {
+          "columns": [
+            "copy",
+            "tray"
+          ],
+          "format": "csv",
+          "rows": [
+            {
+              "copy": "Green",
+              "tray": "A"
+            }
+          ],
+          "text": "copy,tray\nGreen,A\n"
+        }
+      }
+    }
+  ]
+}

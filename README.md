@@ -1,34 +1,36 @@
 # Knowledge Creation Smart Tool
 
-Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
+Curate evidence before Semantic Spacetime (SST) design. Start an interview from scratch or derive a new domain from a named checkpoint. For final ontology design, hand the evidence to [Knowledge Designer](https://github.com/colombod/amplifier-bundle-knowledge-designer); for document publishing or general graph storage, use a publishing tool or graph database instead.
 
 This is a [Smart Tool](https://github.com/microsoft/amplifier-smart-tools) which is a library with a thin CLI over it.
 
 ## Installation
 
 Prerequisites:
-- [uv](https://docs.astral.sh/uv/getting-started/installation/)
-- (Optional) Install the Smart Tools skill so your agent knows about Smart Tools: `npx skills add microsoft/amplifier-smart-tools`
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.13 or later.
+- Optional agent instructions: `npx skills add microsoft/amplifier-smart-tools` installs the **shared discovery skill**. `npx skills add colombod/amplifier-smart-tool-knowledge-creation --skill knowledge-creation` installs [this tool's interview, comparison and resume guide](skills/knowledge-creation/SKILL.md). Neither installs the executable.
 
 To get started:
 
 ```bash
-# Install the tool
-uv tool install git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation
-# Check the install; needs no credentials
+# Replace REVIEWED_REF with the release tag or full commit you inspected.
+uv tool install --python 3.13 'knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation.git@REVIEWED_REF'
+# Provider-free checks; these do not create a notebook.
+knowledge-creation --version
 knowledge-creation manifest
+knowledge-creation interview --schemas
 ```
 
 To use it as a library:
 
 ```bash
-uv add "knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation"
+uv add "knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation.git@REVIEWED_REF"
 ```
 
-To update:
+To update a pinned installation, inspect the next release or full commit and run:
 
 ```bash
-uv tool upgrade knowledge-creation
+uv tool install --reinstall --python 3.13 'knowledge-creation @ git+https://github.com/colombod/amplifier-smart-tool-knowledge-creation.git@NEW_REVIEWED_REF'
 ```
 
 To uninstall:
@@ -38,6 +40,8 @@ uv tool uninstall knowledge-creation
 ```
 
 ## Run the visual interview
+
+In Amplifier Unified, open **Smart Tools** and search the catalog for `knowledge-creation`. If listed, inspect its repository, revision, manifest and install instructions before installing; connect the installed local stdio server, then find and open `open_interview` with `{}`. A listing is not an installation. If the listing is absent, use the reviewed Git source above and connect the local executable as below. Private source requires repository access.
 
 Configure a trusted local MCP Apps host with the installed `knowledge-creation-mcp` executable, no arguments, and stdio transport. For isolated registrations set `KNOWLEDGE_CREATION_HOME` to a dedicated, absolute, owner-only directory in the **server environment**. The host must be able to execute the binary and display MCP Apps.
 
@@ -83,6 +87,8 @@ In the synthetic demo, the request and return do not prove the episode used the 
 Open a checkpoint to inspect its answers, graph, sample rows and source decisions as they were then. **Reflect** reads only that evidence, without a provider. **Compare** shows what was added, removed or changed against another pin or the current notebook. SST comparisons require a model on both sides; check the box to compare against a current preview. A changed definition or mapped row does not establish that an activity ran.
 
 **Return to current notebook** leaves the live work as it was. To try a different path, choose **Continue in a new notebook** and confirm. Keep both private IDs: the new notebook starts from the pin, and the old ID still opens the original at its latest revision.
+
+**Take a notebook with you.** Choose **Download notebook** for a `.sst-notebook.json` file. It contains the saved head and all pins, not just the eight-field handoff. It is **local plaintext**, including pasted sources, model text, and pending and rejected material. Review it before putting it in version control. **Open notebook** reads a file into a new private notebook each time; the original stays untouched. If the host blocks file access, use the text fallback or the [local CLI](docs/02-cli.md#portable-notebook-files). Try the [synthetic library notebook](src/knowledge_creation/capabilities/interview/examples/library-returns.sst-notebook.json).
 
 **Storage:** The 32-character resume key grants access to that interview on the same server. Keep it private. On Unix the default store is `$XDG_DATA_HOME/knowledge-creation` or `~/.local/share/knowledge-creation`; on Windows it is under `%LOCALAPPDATA%`. One SQLite file per domain, no searchable domain list. Use a separate private directory per trusted user or workspace. Server data is local, not encrypted. **Use a trusted personal MCP host.** The host sees the resume key and submitted data; Unified can retain app-call arguments and results in shared Smart Tools operation history. App visibility is not an access-control boundary against another user of that host. Do not enter sensitive material on a shared installation. To retire an interview, its owner can remove its corresponding database while the server is stopped. Browser and MCP arguments never select a path.
 

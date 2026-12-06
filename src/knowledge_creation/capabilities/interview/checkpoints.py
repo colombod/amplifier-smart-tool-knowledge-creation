@@ -65,6 +65,37 @@ def select_model(selection: dict | None, carried: dict | None) -> dict | None:
     return {"input": selection, "preview": ontology_preview.preview(selection)}
 
 
+def _prepare_table(db: sqlite3.Connection) -> None:
+    # Legacy databases are upgraded only inside the pin's write transaction, never by a read.
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS checkpoint (id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER UNIQUE NOT NULL, "
+        "has_model INTEGER NOT NULL, captured_at TEXT, payload TEXT NOT NULL)"
+    )
+    if not _has_capture_time(db):
+        # The prerelease format had no server clock. Leave those immutable pins undated.
+        db.execute("ALTER TABLE checkpoint ADD COLUMN captured_at TEXT")
+
+
+def _store_pin(db: sqlite3.Connection, pin: dict, payload: str) -> None:
+    db.execute(
+        "INSERT INTO checkpoint (id, name, revision, has_model, captured_at, payload) "
+        "VALUES(:id, :name, :revision, :has_model, :captured_at, :payload)",
+        {**pin, "payload": payload},
+    )
+
+
+def payload(state: dict, model: dict | None) -> str:
+    return json.dumps({"snapshot": state, "model": model}, ensure_ascii=True, separators=(",", ":"))
+
+
+def restore(db: sqlite3.Connection, pins: list[dict]) -> None:
+    """Write validated immutable pins without regenerating their identities or dates."""
+    if pins:
+        _prepare_table(db)
+        for p in pins:
+            _store_pin(db, p["checkpoint"], payload(p["snapshot"], p["model"]))
+
+
 def insert(db: sqlite3.Connection, name: str, state: dict, model: dict | None, pins: list[dict]) -> dict:
     if any(pin["name"].casefold() == name.casefold() for pin in pins):
         raise KnowledgeCreationError("Choose a different checkpoint name. A checkpoint with that name already exists.")
@@ -72,26 +103,15 @@ def insert(db: sqlite3.Connection, name: str, state: dict, model: dict | None, p
         raise KnowledgeCreationError(
             f"This notebook reached its limit of {MAX_PINS} checkpoints. Continue in a new notebook."
         )
-    # Legacy databases are upgraded only inside the pin's write transaction, never by a read.
-    db.execute(
-        "CREATE TABLE IF NOT EXISTS checkpoint (id TEXT PRIMARY KEY, name TEXT NOT NULL, revision INTEGER UNIQUE NOT NULL, "
-        "has_model INTEGER NOT NULL, captured_at TEXT NOT NULL, payload TEXT NOT NULL)"
-    )
-    if not _has_capture_time(db):
-        # The prerelease format had no server clock. Leave those immutable pins undated.
-        db.execute("ALTER TABLE checkpoint ADD COLUMN captured_at TEXT")
-    payload = json.dumps({"snapshot": state, "model": model}, ensure_ascii=True, separators=(",", ":"))
+    _prepare_table(db)
+    data = payload(state, model)
     used = db.execute("SELECT COALESCE(SUM(length(payload)),0) FROM checkpoint").fetchone()[0]
-    if used + len(payload) > MAX_PIN_BYTES:
+    if used + len(data) > MAX_PIN_BYTES:
         raise KnowledgeCreationError(
             "This pin exceeds the notebook's checkpoint storage limit. Use a smaller model or continue in a new notebook."
         )
     pin = _summary(secrets.token_hex(16), name, state["revision"], model is not None, datetime.now(UTC).isoformat())
-    db.execute(
-        "INSERT INTO checkpoint (id, name, revision, has_model, captured_at, payload) "
-        "VALUES(:id, :name, :revision, :has_model, :captured_at, :payload)",
-        {**pin, "payload": payload},
-    )
+    _store_pin(db, pin, data)
     return pin
 
 

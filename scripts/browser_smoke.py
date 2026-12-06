@@ -53,6 +53,14 @@ TOOLS = {
 }
 SOURCE_TOOLS = {"inspect_source", "save_seed", "save_decision", "reason_evidence"}
 PIN_TOOLS = {"save_checkpoint", "read_checkpoint", "reflect_checkpoint", "compare_checkpoint", "fork_checkpoint"}
+NOTEBOOK_TOOLS = {
+    "save_notebook_model",
+    "export_notebook_chunk",
+    "open_notebook_begin",
+    "open_notebook_chunk",
+    "open_notebook_finish",
+    "open_notebook_cancel",
+}
 HANDOFF: dict[str, Any] = {
     "domain": "Practice crate library",
     "intent": "Find a crate by its shelf mark",
@@ -126,9 +134,9 @@ async def server(binary: Path, home: Path) -> AsyncGenerator[Stdio]:
 
 # The opaque iframe can only request operations by messaging its exact parent.
 # The Playwright binding also checks its caller frame before crossing into stdio.
-MOUNT = """({html, opening, launchArgs, hostMessage}) => {
+MOUNT = """({html, opening, launchArgs, hostMessage, allowDownloads = false}) => {
   const app = document.createElement("iframe");
-  app.setAttribute("sandbox", "allow-scripts");
+  app.setAttribute("sandbox", "allow-scripts" + (allowDownloads ? " allow-downloads" : ""));
   app.title = "Knowledge Creation";
   app.style.cssText = "display:block; width:100vw; height:100vh; border:0";
   document.body.style.margin = "0";
@@ -209,6 +217,7 @@ async def mount(
     seed: dict | None = None,
     host_message: bool = False,
     public_repo: str | None = None,
+    allow_downloads: bool = False,
 ) -> AsyncGenerator[App]:
     await rpc.request(
         "initialize",
@@ -220,7 +229,9 @@ async def mount(
     )
     await rpc.send({"method": "notifications/initialized"})
     catalog = {t["name"]: t for t in (await rpc.request("tools/list", {}))["tools"]}
-    assert set(catalog) == TOOLS | SOURCE_TOOLS | {"preview_ontology", "project_rule"} | PIN_TOOLS, list(catalog)
+    assert set(catalog) == TOOLS | SOURCE_TOOLS | {"preview_ontology", "project_rule"} | PIN_TOOLS | NOTEBOOK_TOOLS, (
+        list(catalog)
+    )
     allowed = {name for name, tool in catalog.items() if tool["_meta"]["ui"]["visibility"] == ["app"]}
     assert allowed == catalog.keys() - {"open_interview"}
     uri = catalog["open_interview"]["_meta"]["ui"]["resourceUri"]
@@ -261,7 +272,14 @@ async def mount(
 
         await page.expose_binding("callStdio", call)
         await page.evaluate(
-            MOUNT, {"html": html, "opening": opening, "launchArgs": launch_args, "hostMessage": host_message}
+            MOUNT,
+            {
+                "html": html,
+                "opening": opening,
+                "launchArgs": launch_args,
+                "hostMessage": host_message,
+                "allowDownloads": allow_downloads,
+            },
         )
         await page.wait_for_function("window.appReady === true")
         yield app
