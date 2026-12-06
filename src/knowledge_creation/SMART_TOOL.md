@@ -3,10 +3,10 @@ smart_tool_format: 1
 name: knowledge-creation
 version: 0.6.0
 description: >-
-  Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
+  Curate evidence before Semantic Spacetime (SST) design. Use this for domain interviews, not final ontology generation, document publishing or general graph storage.
 use_cases:
   - >-
-    Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph
+    Start a domain interview from scratch and trace proposed relationships back to sample records
   - >-
     Inspect public GitHub documentation or selected text, review cited proposals, and ask for a focused follow-up
   - >-
@@ -36,14 +36,15 @@ requires:
     optional: true
 ---
 
-Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
+Use this tool to curate evidence before Semantic Spacetime (SST) design. Its working graph shows what the evidence supports; it is not an approved ontology.
 
 **The library is the tool.** `knowledge_creation.lib` holds every capability. The CLI is a thin
 wrapper over it, so anything you can do from the shell you can also do from Python.
 
 ## When to reach for it
 
-- Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
+- Start an interview from scratch when the domain, vocabulary or relationships are still open. To investigate a different target domain, derive a notebook from a named source pin and test the proposed relationship against its witnesses.
+- For final ontology design, export the discovery handoff to [Knowledge Designer](https://github.com/colombod/amplifier-bundle-knowledge-designer). For document publishing or general graph storage and queries, use a publishing tool or graph database instead.
 
 For people, call `open_interview` on the `knowledge-creation-mcp` stdio server. Use `{}` to start without evidence, or pass a `seed` with proposals backed by **verbatim source passages** and specific locators. A URL or research report summary alone is not a passage. Never request a private resume key in chat. The app can retrieve scoped public documentation, inspect a selected text file, and review imported evidence in the same notebook. Only this launcher is model-visible. The library and CLI expose the same operations for automation.
 

@@ -1,6 +1,6 @@
 # Knowledge Creation Smart Tool
 
-Interview a domain expert, revise the evidence, and explore how sample records become a proposed Semantic Spacetime graph.
+Curate evidence before Semantic Spacetime (SST) design. Start an interview from scratch or derive a new domain from a named checkpoint. For final ontology design, hand the evidence to [Knowledge Designer](https://github.com/colombod/amplifier-bundle-knowledge-designer); for document publishing or general graph storage, use a publishing tool or graph database instead.
 
 This is a [Smart Tool](https://github.com/microsoft/amplifier-smart-tools) which is a library with a thin CLI over it.
 
